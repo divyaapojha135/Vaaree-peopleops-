@@ -1,0 +1,39 @@
+'use server';
+import { run, str } from '@/lib/action-helpers';
+import { guard } from '@/lib/auth';
+import { q, one } from '@/lib/db';
+import { enc } from '@/lib/crypto';
+import { audit } from '@/lib/core';
+import { HR_MASTER_COLUMNS } from '@/lib/schema';
+import { sheetsReplace } from '@/lib/google';
+import { masterValuesForSheets } from '@/lib/excel';
+
+export async function updateEmployeeAction(fd: FormData) {
+  const id = Number(fd.get('id'));
+  await run(`/employees/${id}`, async () => {
+    const u = await guard('hr_admin');
+    const cols = HR_MASTER_COLUMNS.filter((c) => !['sl_no', 'age'].includes(c.field));
+    const set: string[] = [], vals: any[] = [id];
+    for (const c of cols) {
+      let v = str(fd, c.field);
+      if (c.type === 'sens') { if (!v) continue; if (c.field === 'aadhar_no' && !/^\d{12}$/.test(v.replace(/\s/g, ''))) throw new Error('Aadhar No. must be 12 digits'); if (c.field === 'pan_number' && !/^[A-Za-z]{5}\d{4}[A-Za-z]$/.test(v)) throw new Error('Pan Number is invalid'); vals.push(enc(c.field === 'pan_number' ? v.toUpperCase() : v.replace(/\s/g, ''))); }
+      else if (c.type === 'date') { if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(`${c.header} must be a valid date`); vals.push(v || null); }
+      else vals.push(v || null);
+      set.push(`${c.field}=$${vals.length}`);
+    }
+    if (str(fd, 'employee_id')) { const dup = await one('SELECT 1 FROM employees WHERE employee_id=$1 AND id<>$2', [str(fd, 'employee_id'), id]); if (dup) throw new Error('Employee ID already in use'); }
+    await q(`UPDATE employees SET ${set.join(', ')}, updated_at=now() WHERE id=$1`, vals);
+    await audit(u.email, 'employee_update', 'employee', id);
+    return 'Record updated';
+  });
+}
+export async function pushSheetsAction(fd: FormData) {
+  await run('/employees', async () => {
+    const u = await guard('hr_admin');
+    const full = !!fd.get('full');
+    const values = await masterValuesForSheets(full);
+    await sheetsReplace(values);
+    await audit(u.email, 'sheets_export', 'employees', 'all', { rows: values.length - 1, unmasked: full });
+    return `Pushed ${values.length - 1} employee(s) to Google Sheets`;
+  });
+}
