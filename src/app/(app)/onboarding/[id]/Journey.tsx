@@ -1,117 +1,140 @@
 import Link from 'next/link';
 import { q } from '@/lib/db';
 import { canUpdateTask } from '@/lib/tasks';
-import { TaskForm } from '@/components/TaskForm';
+import { taskAction } from '../actions';
 import { todayIST, ymdOf, daysBetween, fmtDate, cls } from '@/lib/util';
 
-const TEAM_STYLE: Record<string, { name: string; chip: string; dot: string }> = {
-  HR: { name: 'HR', chip: 'bg-emerald-50 text-emerald-800 ring-emerald-200', dot: 'bg-emerald-500' },
-  IT: { name: 'IT', chip: 'bg-sky-50 text-sky-800 ring-sky-200', dot: 'bg-sky-500' },
-  Payroll: { name: 'Payroll', chip: 'bg-violet-50 text-violet-800 ring-violet-200', dot: 'bg-violet-500' },
-  Manager: { name: 'Reporting manager', chip: 'bg-amber-50 text-amber-800 ring-amber-200', dot: 'bg-amber-500' },
+type Item = { key: string; label: string; team: string; done: boolean; na?: boolean; auto?: boolean; note?: string; task?: any; can?: boolean; late?: boolean; href?: string };
+type Phase = { key: string; no: number; title: string; when: string; locked?: string; items: Item[] };
+
+const TEAM: Record<string, { name: string; chip: string }> = {
+  HR: { name: 'HR', chip: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
+  IT: { name: 'IT', chip: 'bg-sky-50 text-sky-800 ring-sky-200' },
+  Payroll: { name: 'Payroll', chip: 'bg-violet-50 text-violet-800 ring-violet-200' },
+  Manager: { name: 'Manager', chip: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  Candidate: { name: 'Candidate', chip: 'bg-stone-100 text-stone-700 ring-stone-200' },
 };
-const rel = (d: string | Date | null | undefined) => {
+const rel = (d: any) => {
   if (!d) return '';
   const n = daysBetween(todayIST(), ymdOf(d));
   return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 0 ? `in ${n} days` : `${-n} days ago`;
 };
-const time = (d: any) => (d ? new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(d)) : '');
+const clock = (d: any) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(d));
+const who = (e: string | null) => (e ? e.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '');
 
-type State = 'done' | 'overdue' | 'doing' | 'todo' | 'na';
-const stateOf = (t: any): State => (t.status === 'Completed' ? 'done' : t.status === 'Not Applicable' ? 'na' : t.due_at && new Date(t.due_at) < new Date() ? 'overdue' : t.status === 'In Progress' ? 'doing' : 'todo');
-const STATE_UI: Record<State, { label: string; cls: string; icon: string }> = {
-  done: { label: 'Done', cls: 'bg-emerald-100 text-emerald-800', icon: '✓' },
-  overdue: { label: 'Overdue', cls: 'bg-rose-100 text-rose-800', icon: '!' },
-  doing: { label: 'In progress', cls: 'bg-sky-100 text-sky-800', icon: '…' },
-  todo: { label: 'To do', cls: 'bg-amber-100 text-amber-800', icon: '○' },
-  na: { label: 'Not needed', cls: 'bg-stone-100 text-stone-500', icon: '–' },
-};
-
-function Upd({ t, back }: { t: any; back: string }) {
-  return <details className="text-xs"><summary className="inline-block cursor-pointer rounded-md border border-stone-200 px-2 py-0.5 font-medium text-stone-600 hover:bg-stone-50">Update status</summary><div className="mt-1.5"><TaskForm t={t} back={back} canEdit /></div></details>;
-}
-function Step({ state, title, sub, children }: { state: State; title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
-  const u = STATE_UI[state];
+function Tick({ it, back }: { it: Item; back: string }) {
+  const box = (c: string, ch: string) => <span className={cls('flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold transition', c)} aria-hidden>{ch}</span>;
+  if (it.na) return box('border-stone-200 bg-stone-100 text-stone-400', '–');
+  if (!it.task || !it.can) return box(it.done ? 'border-emerald-500 bg-emerald-500 text-white' : it.late ? 'border-rose-400 bg-rose-50 text-rose-500' : 'border-stone-300 bg-white text-transparent', it.done ? '✓' : it.late ? '!' : '·');
+  const emailTask = ['d1_email', 'official_email_prep'].includes(it.task.task_key);
   return (
-    <li className="flex gap-3 py-2.5">
-      <span className={cls('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold', u.cls)} aria-hidden>{u.icon}</span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2"><span className={cls('text-sm font-medium', state === 'done' && 'text-stone-500 line-through decoration-stone-300')}>{title}</span><span className={cls('rounded-full px-2 py-0.5 text-[11px] font-medium', u.cls)}>{u.label}</span></div>
-        {sub && <div className="mt-0.5 text-xs text-stone-500">{sub}</div>}
-        {children && <div className="mt-1.5">{children}</div>}
-      </div>
-    </li>
+    <form action={taskAction} className="flex items-center gap-2">
+      <input type="hidden" name="id" value={it.task.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="status" value={it.done ? 'Pending' : 'Completed'} />
+      {emailTask && !it.done && <input name="remarks" placeholder="Official email ID" aria-label="Official email ID" className="!w-44 !py-1 text-xs" />}
+      <button type="submit" title={it.done ? 'Click to mark as not done' : 'Click to tick as done'} aria-label={(it.done ? 'Untick ' : 'Tick ') + it.label}
+        className={cls('flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold transition hover:scale-110', it.done ? 'border-emerald-500 bg-emerald-500 text-white' : it.late ? 'border-rose-400 bg-rose-50 text-transparent hover:border-emerald-500 hover:text-emerald-500' : 'border-stone-300 bg-white text-transparent hover:border-emerald-500 hover:text-emerald-500')}>✓</button>
+    </form>
   );
 }
 
-export async function Journey({ c, id, user, sensitive }: { c: any; id: number; user: any; sensitive: boolean }) {
+export async function Journey({ c, id, user }: { c: any; id: number; user: any; sensitive?: boolean }) {
   const tasks = await q("SELECT * FROM tasks WHERE ref_type='candidate' AND ref_id=$1 ORDER BY id", [id]);
   const mails = await q("SELECT template_key,status,created_at FROM email_log WHERE ref_type='candidate' AND ref_id=$1 ORDER BY id", [id]);
+  const forms = await q('SELECT submitted_at FROM form_responses WHERE candidate_id=$1', [id]);
+  const pfs = await q('SELECT submitted_at FROM pf_details WHERE candidate_id=$1', [id]);
+  const docs = await q("SELECT status FROM candidate_documents WHERE candidate_id=$1 AND doc_type<>'offer_letter'", [id]);
   const can = new Map<number, boolean>();
   for (const t of tasks) can.set(t.id, await canUpdateTask(user, t));
-  const doj = ymdOf(c.date_of_joining), today = todayIST(), daysToJoin = daysBetween(today, doj);
-  const mail = (k: string) => mails.find((m: any) => m.template_key === k && ['Sent', 'Sandbox'].includes(m.status)) || mails.find((m: any) => m.template_key === k);
-  const welcome = mail('welcome_email'), day1form = mail('day1_form');
-  const sentText = (m: any) => (m ? (['Sent', 'Sandbox'].includes(m.status) ? `${m.status === 'Sandbox' ? 'Logged (sandbox, not really sent)' : 'Sent'} ${rel(m.created_at)} at ${time(m.created_at)}` : `Email ${m.status.toLowerCase()}`) : null);
-  const stageTasks = (s: string) => tasks.filter((t: any) => t.stage === s);
-  const it = stageTasks('it_prep'), d1 = stageTasks('day1');
-  const inDay1 = tasks.length > 0 && (d1.length > 0 || c.stage === 'Day 1');
-  const heading = c.stage === 'Completed' ? `Onboarding complete 🎉` : daysToJoin === 0 ? 'Joining today 🎉' : daysToJoin === -1 ? 'Joined yesterday' : daysToJoin < 0 ? `Joined ${-daysToJoin} days ago` : daysToJoin === 1 ? 'Joining tomorrow' : `Joining in ${daysToJoin} days`;
-  const live = tasks.filter((t: any) => t.status !== 'Not Applicable');
-  const pct = live.length ? Math.round((live.filter((t: any) => t.status === 'Completed').length / live.length) * 100) : 0;
-  const teams = ['HR', 'IT', 'Payroll', 'Manager'].filter((tm) => d1.some((t: any) => t.team === tm));
-  const buddy = d1.filter((t: any) => t.task_key.startsWith('d1_buddy'));
-  const back = `/onboarding/${id}`;
-  const taskRow = (t: any) => {
-    const st = stateOf(t);
+  const doj = ymdOf(c.date_of_joining), today = todayIST(), toGo = daysBetween(today, doj);
+  const sent = (k: string) => mails.find((m: any) => m.template_key === k && ['Sent', 'Sandbox'].includes(m.status));
+  const welcome = sent('welcome_email'), day1mail = sent('day1_form');
+  const fromTask = (t: any, labelOverride?: string): Item => {
+    const done = t.status === 'Completed', na = t.status === 'Not Applicable';
+    const late = !done && !na && t.due_at && new Date(t.due_at) < new Date();
     const bits: string[] = [];
-    if (t.status === 'Completed') bits.push(`Done ${rel(t.completed_at)}${t.completed_by ? ' by ' + t.completed_by : ''}`);
-    else if (t.due_at) bits.push(`Due ${rel(t.due_at)} (${fmtDate(t.due_at)})`);
-    if (t.remarks && t.status === 'Completed') bits.push(t.remarks);
-    return <Step key={t.id} state={st} title={t.title} sub={bits.join(' · ') || undefined}>{can.get(t.id) && t.status !== 'Completed' && <Upd t={t} back={back} />}</Step>;
+    if (done) bits.push(`Done ${rel(t.completed_at)} at ${clock(t.completed_at)}${t.completed_by ? ' by ' + who(t.completed_by) : ''}`);
+    else if (na) bits.push('Not needed');
+    else if (t.due_at) bits.push(`${late ? 'Overdue, was due' : 'Due'} ${rel(t.due_at)}`);
+    if (done && t.remarks) bits.push(t.remarks);
+    return { key: t.task_key, label: labelOverride || t.title, team: t.team, done, na, late: !!late, note: bits.join(' · '), task: t, can: can.get(t.id) };
   };
+  const docsDone = docs.filter((d: any) => ['Uploaded', 'Approved'].includes(d.status)).length;
+  const it = tasks.filter((t: any) => t.stage === 'it_prep'), d1 = tasks.filter((t: any) => t.stage === 'day1');
+  const teamOrder = ['HR', 'IT', 'Payroll', 'Manager'];
+  const phases: Phase[] = [
+    { key: 'offer', no: 1, title: 'Offer', when: fmtDate(c.offer_released_at), items: [
+      { key: 'off1', label: 'Offer released', team: 'HR', done: true, auto: true, note: `${rel(c.offer_released_at)} · ${fmtDate(c.offer_released_at)}` },
+      { key: 'off2', label: 'Offer accepted', team: 'Candidate', done: !!c.accepted_at, auto: true, note: c.accepted_at ? `${rel(c.accepted_at)} · ${fmtDate(c.accepted_at)}` : 'Waiting for the candidate' },
+    ] },
+    { key: 'pre', no: 2, title: 'Pre-joining', when: toGo > 0 ? `until ${fmtDate(doj)}` : 'before joining', items: [
+      { key: 'pre1', label: 'Onboarding form and PF details submitted', team: 'Candidate', done: !!forms[0]?.submitted_at && !!pfs[0]?.submitted_at, auto: true, note: `Onboarding form ${forms[0]?.submitted_at ? 'submitted' : 'pending'} · PF form ${pfs[0]?.submitted_at ? 'submitted' : 'pending'}`, href: `/onboarding/${id}?tab=forms` },
+      { key: 'pre2', label: 'Documents submitted and verified', team: 'HR', done: docs.length > 0 && docsDone === docs.length, auto: true, note: `${docsDone}/${docs.length} documents in`, href: `/onboarding/${id}?tab=documents` },
+      { key: 'pre3', label: 'Welcome email sent', team: 'HR', done: !!welcome, auto: true, note: welcome ? `${welcome.status === 'Sandbox' ? 'Logged in sandbox (not really sent)' : 'Sent'} ${rel(welcome.created_at)} at ${clock(welcome.created_at)}` : 'Goes out automatically 24 hours before joining' },
+      ...teamOrder.flatMap((tm) => it.filter((t: any) => t.team === tm).map((t: any) => fromTask(t))),
+    ] },
+    { key: 'day1', no: 3, title: 'Day 1', when: `${fmtDate(doj)} · ${toGo === 0 ? 'today' : rel(doj)}`, locked: d1.length === 0 ? `Opens on the joining date, ${fmtDate(doj)}` : undefined, items: [
+      ...teamOrder.flatMap((tm) => d1.filter((t: any) => t.team === tm).map((t: any) => {
+        const it0 = fromTask(t);
+        if (t.task_key === 'd1_form') it0.note = [day1mail ? `Form link sent ${rel(day1mail.created_at)} at ${clock(day1mail.created_at)}` : '', t.status === 'Completed' ? it0.note : 'Waiting for the employee to fill it in'].filter(Boolean).join(' · ');
+        return it0;
+      })),
+    ] },
+  ];
+  const all = phases.flatMap((p) => p.items).filter((i) => !i.na);
+  const doneN = all.filter((i) => i.done).length;
+  const pct = all.length ? Math.round((doneN / all.length) * 100) : 0;
+  const stat = (p: Phase) => { const l = p.items.filter((i) => !i.na); const d = l.filter((i) => i.done).length; return { d, n: l.length, state: l.length === 0 ? 'wait' : d === l.length ? 'done' : d === 0 ? 'todo' : 'doing' }; };
+  const back = `/onboarding/${id}`;
+  const heading = c.stage === 'Completed' ? 'Onboarding complete' : toGo === 0 ? 'Joining today' : toGo === -1 ? 'Joined yesterday' : toGo < 0 ? `Joined ${-toGo} days ago` : toGo === 1 ? 'Joining tomorrow' : `Joining in ${toGo} days`;
 
   return (
     <div className="mb-5 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#3b4a35] to-[#5d7352] px-5 py-4 text-white">
-        <div><div className="text-xs uppercase tracking-widest text-[#e3ddc0]">Onboarding journey</div><div className="text-xl font-semibold">{c.name} · {heading}</div><div className="text-xs text-[#dfe6d8]">Joining date {fmtDate(doj)} · who needs to do what, department by department</div></div>
-        {tasks.length > 0 && <div className="w-48"><div className="mb-1 flex justify-between text-xs"><span>Checklist</span><b>{pct}%</b></div><div className="h-2 rounded-full bg-white/25"><div className="h-full rounded-full bg-[#ffe3a8]" style={{ width: Math.max(3, pct) + '%' }} /></div></div>}
+      <div className="bg-gradient-to-r from-[#3b4a35] to-[#5d7352] px-5 py-4 text-white">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><div className="text-xs uppercase tracking-widest text-[#e3ddc0]">Onboarding checklist</div><div className="text-xl font-semibold">{c.name} · {heading}</div></div>
+          <div className="w-52"><div className="mb-1 flex justify-between text-xs"><span>{doneN} of {all.length} ticked</span><b>{pct}%</b></div><div className="h-2 rounded-full bg-white/25"><div className="h-full rounded-full bg-[#ffe3a8] transition-all" style={{ width: Math.max(3, pct) + '%' }} /></div></div>
+        </div>
+        <ol className="mt-4 flex items-center gap-1 text-[11px] sm:text-xs" aria-label="Flow">
+          {phases.map((p, i) => { const s = stat(p); return (
+            <li key={p.key} className="flex flex-1 items-center gap-1"><span className={cls('flex min-w-0 flex-1 items-center gap-1.5 rounded-full px-2.5 py-1', s.state === 'done' ? 'bg-emerald-400/90 text-emerald-950' : s.state === 'doing' ? 'bg-[#ffe3a8] text-amber-950' : 'bg-white/15 text-white/90')}><b>{s.state === 'done' ? '✓' : p.no}</b><span className="truncate">{p.title}</span></span>{i < phases.length - 1 && <span aria-hidden className="text-white/60">→</span>}</li>
+          ); })}
+          <li className="flex items-center gap-1"><span aria-hidden className="text-white/60">→</span><span className={cls('rounded-full px-2.5 py-1', c.stage === 'Completed' ? 'bg-emerald-400/90 text-emerald-950' : 'bg-white/15')}>Complete</span></li>
+        </ol>
       </div>
 
-      <div className="grid gap-px bg-stone-100 lg:grid-cols-3">
-        {/* Before joining */}
-        <section className="bg-white p-5">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wider text-stone-400">1 · Before joining</h3>
-          <ul className="divide-y divide-stone-100">
-            <Step state={c.accepted_at ? 'done' : 'todo'} title="Offer accepted" sub={c.accepted_at ? `${rel(c.accepted_at)} · ${fmtDate(c.accepted_at)}` : 'Waiting for the candidate'} />
-            <Step state={welcome && ['Sent', 'Sandbox'].includes(welcome.status) ? 'done' : daysToJoin <= 1 && c.accepted_at ? 'overdue' : 'todo'} title="Welcome email" sub={sentText(welcome) || 'Goes out automatically 24 hours before joining'}><span className={cls('inline-block rounded-full px-2 py-0.5 text-[11px] ring-1', TEAM_STYLE.HR.chip)}>HR</span></Step>
-            {it.length > 0 ? it.map(taskRow) : <Step state="todo" title="IT preparation" sub="Appears 7 days before joining" />}
-          </ul>
-        </section>
-
-        {/* Day 1 */}
-        <section className="bg-white p-5 lg:col-span-2">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wider text-stone-400">2 · Day 1{daysToJoin === 0 ? ' · today' : ''}</h3>
-          {!inDay1 ? <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-500">The Day 1 checklist opens on the joining date ({fmtDate(doj)}): HR details form, laptop handover, access card, PeopleHum account and buddy.</p> : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {teams.map((tm) => (
-                <div key={tm} className="rounded-xl border border-stone-200 p-3">
-                  <div className="mb-1 flex items-center gap-2"><i className={cls('h-2.5 w-2.5 rounded-full', TEAM_STYLE[tm].dot)} /><span className="text-sm font-semibold">{TEAM_STYLE[tm].name}</span><span className="text-xs text-stone-400">{d1.filter((t: any) => t.team === tm && t.status === 'Completed').length}/{d1.filter((t: any) => t.team === tm).length} done</span></div>
-                  <ul className="divide-y divide-stone-100">
-                    {d1.filter((t: any) => t.team === tm).map((t: any) => t.task_key === 'd1_form' && day1form ? <Step key={t.id} state={stateOf(t)} title={t.title} sub={`Form link ${sentText(day1form)?.toLowerCase()}${t.status === 'Completed' ? ' · submitted' : ' · waiting for the employee'}`}>{can.get(t.id) && t.status !== 'Completed' && <Upd t={t} back={back} />}</Step> : taskRow(t))}
+      <div className="p-5">
+        <ol className="relative space-y-6">
+          {phases.map((p, pi) => {
+            const s = stat(p);
+            return (
+              <li key={p.key} className="relative pl-12">
+                {pi < phases.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%+8px)] w-0.5 bg-stone-200" aria-hidden />}
+                <span className={cls('absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ring-4 ring-white', s.state === 'done' ? 'bg-emerald-500 text-white' : s.state === 'doing' ? 'bg-amber-400 text-amber-950' : 'bg-stone-200 text-stone-600')}>{s.state === 'done' ? '✓' : p.no}</span>
+                <div className="mb-2 flex flex-wrap items-baseline gap-x-3"><h3 className="text-base font-semibold">{p.title}</h3><span className="text-xs text-stone-500">{p.when}</span><span className={cls('rounded-full px-2 py-0.5 text-[11px] font-medium', s.state === 'done' ? 'bg-emerald-100 text-emerald-800' : s.state === 'doing' ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500')}>{p.locked ? 'Not opened yet' : s.state === 'done' ? 'All done' : `${s.d}/${s.n} done`}</span></div>
+                {p.locked ? <p className="rounded-xl bg-stone-50 px-4 py-3 text-sm text-stone-500">{p.locked}: HR details form, employee ID, official email, laptop, access card, PeopleHum account, buddy.</p> : (
+                  <ul className="space-y-1">
+                    {p.items.map((i) => (
+                      <li key={i.key + (i.task?.id || '')} className={cls('flex items-start gap-3 rounded-lg border px-3 py-2', i.done ? 'border-emerald-100 bg-emerald-50/40' : i.late ? 'border-rose-200 bg-rose-50/50' : 'border-stone-100 bg-white')}>
+                        <div className="pt-0.5"><Tick it={i} back={back} /></div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2"><span className={cls('text-sm font-medium', i.done && 'text-stone-500')}>{i.href ? <Link href={i.href} className="underline decoration-dotted underline-offset-2">{i.label}</Link> : i.label}</span>
+                            <span className={cls('rounded-full px-2 py-0.5 text-[11px] font-medium ring-1', TEAM[i.team]?.chip || TEAM.Candidate.chip)}>{TEAM[i.team]?.name || i.team}</span>
+                            <span className={cls('text-[11px] font-semibold', i.done ? 'text-emerald-700' : i.na ? 'text-stone-400' : i.late ? 'text-rose-600' : 'text-amber-700')}>{i.done ? 'Done' : i.na ? 'Not needed' : i.late ? 'Overdue' : 'Pending'}</span></div>
+                          {i.note && <div className="mt-0.5 text-xs text-stone-500">{i.note}</div>}
+                        </div>
+                      </li>
+                    ))}
                   </ul>
-                </div>
-              ))}
-            </div>
-          )}
-          {buddy.length > 0 && (
-            <div className="mt-4 rounded-xl bg-[#fbf6e6] p-3 ring-1 ring-[#ecdfb4]">
-              <div className="text-sm font-semibold">🤝 Buddy programme</div>
-              <p className="text-xs text-stone-600">{buddy.every((t: any) => t.status === 'Completed') ? 'Complete: a buddy is assigned and has checked in.' : 'Assign a buddy on day 1, then the manager confirms the welcome check-in.'}</p>
-            </div>
-          )}
-          {tasks.length > 0 && <p className="mt-3 text-right text-xs"><Link href={`/onboarding/${id}?tab=checklist`} className="underline">Open the full checklist →</Link></p>}
-        </section>
+                )}
+              </li>
+            );
+          })}
+          <li className="relative pl-12">
+            <span className={cls('absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ring-4 ring-white', c.stage === 'Completed' ? 'bg-emerald-500 text-white' : 'bg-stone-200 text-stone-600')}>{c.stage === 'Completed' ? '✓' : '4'}</span>
+            <div className="flex items-baseline gap-3"><h3 className="text-base font-semibold">Onboarding complete</h3><span className="text-xs text-stone-500">{c.stage === 'Completed' ? 'All mandatory items ticked' : 'Marked automatically when every item above is ticked'}</span></div>
+          </li>
+        </ol>
+        <p className="mt-4 text-xs text-stone-400">Tick a box when the step is done. Click a ticked box again to undo it. Each department ticks its own items{user.role === 'hr_admin' ? '; HR can tick any of them' : ''}. Grey items with no box tick themselves from the candidate’s forms and emails.</p>
       </div>
     </div>
   );
