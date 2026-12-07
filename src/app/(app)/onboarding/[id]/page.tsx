@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireUser } from '@/lib/auth';
+import { requireUser, OPEN_ACCESS } from '@/lib/auth';
 import { q, one } from '@/lib/db';
 import { PageHeader, Flash, Card, Table, Badge, Field, Grid, Progress, Tabs, Kv } from '@/components/ui';
 import { DOC_TYPES, PF_FIELDS, DAY1_TASKS } from '@/lib/schema';
@@ -88,7 +88,7 @@ export default async function Detail({ params, searchParams: sp }: { params: { i
       )}
 
       {tab === 'documents' && sensitive && <Documents id={id} c={c} u={u} />}
-      {tab === 'forms' && sensitive && <Forms id={id} c={c} u={u} reveal={sp.reveal === '1'} />}
+      {tab === 'forms' && sensitive && <Forms id={id} c={c} u={u} reveal={sp.reveal === '1' && !OPEN_ACCESS} />}
       {tab === 'checklist' && <Checklist id={id} u={u} />}
       {tab === 'emails' && isHR && <Emails id={id} />}
     </>

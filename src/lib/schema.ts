@@ -23,6 +23,10 @@ export const teamOfRole = (r: string) => ({ hr_admin: 'HR', payroll: 'Payroll', 
 
 // ---- Documents ----
 export const DOC_TYPES = [
+  { key: 'pan_front', label: 'PAN Card – Front' },
+  { key: 'pan_back', label: 'PAN Card – Back' },
+  { key: 'aadhaar_front', label: 'Aadhaar Card – Front' },
+  { key: 'aadhaar_back', label: 'Aadhaar Card – Back' },
   { key: 'cancelled_cheque', label: 'Cancelled Cheque' },
   { key: 'pf_service_history', label: 'PF Service History', pf: true },
   { key: 'pf_passbook', label: 'PF Passbook', pf: true },
@@ -50,6 +54,10 @@ const PF_KEYS: { key: string; type: string; sensitive?: boolean; profile?: strin
   { key: 'bank_acct', type: 'text', sensitive: true, req: true },
   { key: 'bank_name', type: 'text', req: true },
   { key: 'ifsc', type: 'text', req: true },
+  { key: 'pan', type: 'text', sensitive: true, profile: 'pan', req: true },
+  { key: 'pan_name', type: 'text', req: true },
+  { key: 'aadhaar', type: 'text', sensitive: true, profile: 'aadhaar', req: true },
+  { key: 'aadhaar_name', type: 'text', req: true },
   { key: 'passport_no', type: 'text', sensitive: true },
   { key: 'passport_name', type: 'text' },
   { key: 'passport_expiry', type: 'date' },
@@ -58,7 +66,7 @@ const PF_KEYS: { key: string; type: string; sensitive?: boolean; profile?: strin
 export const PF_FIELDS = PF_KEYS.map((f, i) => ({ ...f, label: (pfHeaders as string[])[i].replace(/\s*\n\s*/g, ' ').trim(), header: (pfHeaders as string[])[i] }));
 
 // ---- HR Master: EXACT export headers & order (duplicates + original typos preserved) ----
-export const HR_MASTER_COLUMNS: { header: string; field: string; type?: 'date' | 'sens' | 'age' | 'serial' | 'blank' }[] = [
+export const HR_MASTER_COLUMNS: { header: string; field: string; type?: 'date' | 'sens' | 'age' | 'serial' }[] = [
   { header: 'Sl.o', field: 'sl_no', type: 'serial' },
   { header: 'Emp Type', field: 'emp_type' },
   { header: 'Employee ID', field: 'employee_id' },
@@ -74,8 +82,8 @@ export const HR_MASTER_COLUMNS: { header: string; field: string; type?: 'date' |
   { header: 'Date Of Birth', field: 'date_of_birth', type: 'date' },
   { header: 'Gender', field: 'gender' },
   { header: 'Age', field: 'age', type: 'age' },
-  { header: 'Aadhar No.', field: 'aadhar_no', type: 'blank' },
-  { header: 'Pan Number', field: 'pan_number', type: 'blank' },
+  { header: 'Aadhar No.', field: 'aadhar_no', type: 'sens' },
+  { header: 'Pan Number', field: 'pan_number', type: 'sens' },
   { header: 'Emergency Contact Name', field: 'emergency_contact_name' },
   { header: 'Relationship', field: 'relationship' },
   { header: 'Emergency Contact Number', field: 'emergency_contact_number' },
@@ -107,6 +115,8 @@ export const DAY1_FIELDS: { field: string; label: string; type: string; profile?
   { field: 'linkedin', label: 'LinkedIn Profile', type: 'text', profile: 'linkedin' },
   { field: 'date_of_birth', label: 'Date Of Birth', type: 'date', profile: 'dob', req: true },
   { field: 'gender', label: 'Gender', type: 'select', opts: ['Male', 'Female', 'Other'], profile: 'gender', req: true },
+  { field: 'aadhar_no', label: 'Aadhar No.', type: 'text', profile: 'aadhaar', req: true, sens: true },
+  { field: 'pan_number', label: 'Pan Number', type: 'text', profile: 'pan', req: true, sens: true },
   { field: 'emergency_contact_name', label: 'Emergency Contact Name', type: 'text', profile: 'emergency_name', req: true },
   { field: 'relationship', label: 'Relationship', type: 'text', profile: 'emergency_relationship', req: true },
   { field: 'emergency_contact_number', label: 'Emergency Contact Number', type: 'tel', profile: 'emergency_phone', req: true },

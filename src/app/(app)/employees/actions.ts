@@ -12,7 +12,7 @@ export async function updateEmployeeAction(fd: FormData) {
   const id = Number(fd.get('id'));
   await run(`/employees/${id}`, async () => {
     const u = await guard('hr_admin');
-    const cols = HR_MASTER_COLUMNS.filter((c) => !['sl_no', 'age'].includes(c.field) && c.type !== 'blank');
+    const cols = HR_MASTER_COLUMNS.filter((c) => !['sl_no', 'age'].includes(c.field));
     const set: string[] = [], vals: any[] = [id];
     for (const c of cols) {
       let v = str(fd, c.field);
@@ -30,7 +30,7 @@ export async function updateEmployeeAction(fd: FormData) {
 export async function pushSheetsAction(fd: FormData) {
   await run('/employees', async () => {
     const u = await guard('hr_admin');
-    const full = !!fd.get('full');
+    const full = !!fd.get('full') && process.env.OPEN_ACCESS === 'false';
     const values = await masterValuesForSheets(full);
     await sheetsReplace(values);
     await audit(u.email, 'sheets_export', 'employees', 'all', { rows: values.length - 1, unmasked: full });
