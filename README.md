@@ -50,3 +50,6 @@ See `docs/SETUP.md` (integrations) and `docs/DEPLOYMENT.md` (production, Supabas
 * Auth is built in (Postgres-backed) rather than Supabase Auth; Supabase is used as the Postgres host.
 * The Google Form you referenced requires sign-in, so its questions were not imported; the seeded onboarding form is a sensible equivalent – edit it in *Settings → Onboarding form*.
 * Data is encrypted at the field/file level in the app; restrict database access too (see deployment).
+
+## Sign-in
+Sign-in is switched OFF by default (open access). Set the environment variable `OPEN_ACCESS=false` to require sign-in again. Aadhaar and PAN are no longer collected; their columns remain in the HR master export but stay blank.

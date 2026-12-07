@@ -4,7 +4,8 @@ import { NextResponse, NextRequest } from 'next/server';
 export function middleware(req: NextRequest) {
   const p = req.nextUrl.pathname;
   const publicPath = p.startsWith('/login') || p.startsWith('/offer/') || p.startsWith('/onboard/') || p.startsWith('/joining/') || p.startsWith('/api/cron') || p.startsWith('/_next') || p.startsWith('/api/public');
-  if (!publicPath && !req.cookies.get('vp_session')) return NextResponse.redirect(new URL('/login', req.url));
+  if (process.env.OPEN_ACCESS !== 'false' && p.startsWith('/login')) return NextResponse.redirect(new URL('/dashboard', req.url));
+  if (process.env.OPEN_ACCESS === 'false' && !publicPath && !req.cookies.get('vp_session')) return NextResponse.redirect(new URL('/login', req.url));
   const h = new Headers(req.headers); h.set('x-pathname', p);
   return NextResponse.next({ request: { headers: h } });
 }

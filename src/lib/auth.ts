@@ -25,7 +25,10 @@ export async function login(email: string, password: string): Promise<{ ok: bool
 const fakeDelay = () => new Promise((r) => setTimeout(r, 400));
 export function logout() { cookies().delete(COOKIE); }
 
+/** Sign-in is switched off unless OPEN_ACCESS=false. Everyone then acts as the first active HR admin. */
+export const OPEN_ACCESS = process.env.OPEN_ACCESS !== 'false';
 export async function getUser(): Promise<User | null> {
+  if (OPEN_ACCESS) return (await one<User>("SELECT id,email,name,role FROM users WHERE role='hr_admin' AND active ORDER BY id LIMIT 1")) || null;
   const t = verifyToken<{ uid: number }>(cookies().get(COOKIE)?.value);
   if (!t) return null;
   const u = await one<User & { active: boolean }>('SELECT id,email,name,role,active FROM users WHERE id=$1', [t.uid]);

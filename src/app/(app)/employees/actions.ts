@@ -12,7 +12,7 @@ export async function updateEmployeeAction(fd: FormData) {
   const id = Number(fd.get('id'));
   await run(`/employees/${id}`, async () => {
     const u = await guard('hr_admin');
-    const cols = HR_MASTER_COLUMNS.filter((c) => !['sl_no', 'age'].includes(c.field));
+    const cols = HR_MASTER_COLUMNS.filter((c) => !['sl_no', 'age'].includes(c.field) && c.type !== 'blank');
     const set: string[] = [], vals: any[] = [id];
     for (const c of cols) {
       let v = str(fd, c.field);

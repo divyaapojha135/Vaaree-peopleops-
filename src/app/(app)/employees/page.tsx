@@ -32,7 +32,6 @@ export default async function Employees({ searchParams: sp }: { searchParams: Re
       {u.role === 'hr_admin' && (
         <Card title="Google Sheets – HR Master" className="mt-6">
           <form action={pushSheetsAction} className="flex flex-wrap items-center gap-3"><button className="btn" disabled={!g}>Push HR Master to Google Sheet</button>
-            <label className="!mb-0 flex items-center gap-1.5 text-sm font-normal"><input type="checkbox" name="full" /> Include unmasked Aadhaar/PAN (use only on a restricted sheet)</label>
             {!g && <span className="label-muted">Configure Google in Integrations first.</span>}</form>
           <p className="label-muted mt-2">The sheet is replaced with the 38 columns in their exact original sequence, duplicate “Kid name / Kid DOB” columns included.</p>
         </Card>

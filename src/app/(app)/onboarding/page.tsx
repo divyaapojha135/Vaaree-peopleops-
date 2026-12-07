@@ -7,6 +7,7 @@ import { fmtDate, fmtDT, istDate } from '@/lib/util';
 import { createCandidateAction } from './actions';
 import { progress } from '@/lib/onboarding';
 import { automation } from '@/lib/core';
+import { OnboardingBoard } from './Board';
 
 export default async function Onboarding({ searchParams: sp }: { searchParams: Record<string, string> }) {
   const u = await requireUser(['hr_admin', 'payroll', 'it', 'manager']);
@@ -27,12 +28,14 @@ export default async function Onboarding({ searchParams: sp }: { searchParams: R
   const prog = new Map<number, any>();
   if (['hr_admin', 'payroll'].includes(u.role)) for (const r of rows) if (r.accepted_at) prog.set(r.id, await progress(r.id));
   const isHR = u.role === 'hr_admin';
+  const boardRows = await q(`SELECT id,name,designation,department,reporting_manager,date_of_joining,status,stage FROM candidates ${u.role === 'manager' ? 'WHERE reporting_manager=$1' : u.role === 'it' ? "WHERE accepted_at IS NOT NULL" : ''}`, u.role === 'manager' ? [u.name] : []);
   return (
     <>
       <PageHeader title="Onboarding" sub="Offer released → pre-joining → IT preparation → welcome → Day 1">
         {isHR && <a href="#new" className="btn">+ Release offer</a>}
       </PageHeader>
       <Flash sp={sp} />
+      <OnboardingBoard rows={boardRows} view={sp.view || 'week'} />
       <form className="card mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6" method="get">
         <Field label="Search" name="q" defaultValue={sp.q} placeholder="Name or email" />
         <Field label="Department" name="dept" type="select" options={DEPARTMENTS} defaultValue={sp.dept} />

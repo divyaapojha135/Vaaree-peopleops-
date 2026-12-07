@@ -96,7 +96,7 @@ export const SAMPLE_CTX: Record<string, string> = {
   candidate_name: 'Anaya Rao', employee_name: 'Anaya Rao', designation: 'Senior Visual Designer', department: 'Design', sub_department: 'Brand', reporting_manager: 'Meera Iyer',
   date_of_joining: '05 Jan 2027', reporting_time: '09:30 AM', office_location: 'Vaaree HQ, Bengaluru', hr_contact: 'People Team · people@vaaree.example',
   joining_instructions: 'Carry your original ID proof.', offer_link: 'https://portal.example/offer/••••', portal_link: 'https://portal.example/onboard/••••', day1_link: 'https://portal.example/joining/••••',
-  accept_deadline: fmtDT(new Date(Date.now() + 86400000)), pending_items: '• PAN Card – Front\n• PF Passbook', correction_items: '• Cancelled Cheque – image is blurry', laptop_requirements: 'MacBook Pro 14", 32 GB RAM', additional_assets: 'Monitor, Wacom tablet',
+  accept_deadline: fmtDT(new Date(Date.now() + 86400000)), pending_items: '• Cancelled Cheque\n• PF Passbook', correction_items: '• Cancelled Cheque – image is blurry', laptop_requirements: 'MacBook Pro 14", 32 GB RAM', additional_assets: 'Monitor, Wacom tablet',
   employee_id: 'VAR0042', official_email: 'anaya.rao@vaaree.example', resignation_date: '01 Feb 2027', last_working_day: '02 Apr 2027', notice_period: '60 days', pending_tasks: '• Payroll clearance', fnf_due_date: '02 May 2027', days_remaining: '12', approval_deadline: '08 Feb 2027', checklist: '• Official email deactivation\n• Google Workspace access revocation', extra_note: '',
 };
 

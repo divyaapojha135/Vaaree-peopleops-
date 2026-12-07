@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
+import { requireUser, OPEN_ACCESS } from '@/lib/auth';
 import { NAV, ROLE_LABEL } from '@/lib/schema';
 import { Logo } from '@/components/ui';
 import { logoutAction, markNotificationsRead } from '../actions';
@@ -36,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
       <div className="min-w-0 flex-1">
+        {OPEN_ACCESS && <div className="bg-amber-100 px-4 py-1.5 text-center text-xs text-amber-900">Open access: sign-in is switched off, so anyone with this link can see everything. Use demo data only. Set OPEN_ACCESS=false to turn sign-in back on.</div>}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-sage-100 bg-ivory-50/90 px-4 py-2.5 backdrop-blur">
           <details className="relative lg:hidden">
             <summary className="btn-ghost" aria-label="Menu">☰ Menu</summary>
@@ -61,7 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </div>
             </details>
             <span className="hidden text-sm sm:inline">{u.name}</span>
-            <form action={logoutAction}><button className="btn-ghost btn-sm">Sign out</button></form>
+            {!OPEN_ACCESS && <form action={logoutAction}><button className="btn-ghost btn-sm">Sign out</button></form>}
           </div>
         </header>
         <main className="mx-auto max-w-[1400px] p-4 lg:p-6">{children}</main>

@@ -39,7 +39,7 @@ export function masterRows(emps: MasterRow[], full: boolean): any[][] {
   return emps.map((e, i) => HR_MASTER_COLUMNS.map((c) => {
     if (c.type === 'serial') return i + 1;
     if (c.type === 'age') return ageFrom(e.date_of_birth);
-    if (c.type === 'sens') { const v = dec(e[c.field]) || ''; return full ? v : c.field === 'aadhar_no' ? maskAadhaar(v) : maskPan(v); }
+    if (c.type === 'blank') return ''; // column kept for the master-sheet layout; personal ID numbers are not stored
     if (c.type === 'date') return dmy(e[c.field]);
     return e[c.field] ?? '';
   }));

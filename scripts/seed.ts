@@ -69,7 +69,7 @@ async function main() {
       emergency_contact_name,relationship,emergency_contact_number,marital_status,spouse_name,father_name,father_dob,mother_name,permanent_address,current_address,current_pincode,current_city,current_state,peoplehum,blood_group,status,day1_submitted_at)
       VALUES('Full-time',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'Demo Contact','Parent',$17,$18,$19,'Demo Father',$20,'Demo Mother','12, Demo Street, Sample Nagar','14, Demo Residency',$21,$22,$23,$24,$25,'Active',now())`,
       [code, name, des, d(-120 - n * 40), `${first}@vaaree.example`, `${first}.demo${n}@mail.example`, `98${String(10000000 + n * 1111111).slice(0, 8)}`, `https://linkedin.example/in/${first}`, dept, dept === 'Design' ? 'Brand' : null, mgr,
-        mgr === 'Meera Iyer' ? 'meera.iyer@vaaree.example' : 'arjun.kapoor@vaaree.example', `199${n % 10}-0${(n % 9) + 1}-1${n % 9}`, n % 2 ? 'Male' : 'Female', enc(String(400000000000 + n * 7777)), enc(`ABCDE${1000 + n}F`),
+        mgr === 'Meera Iyer' ? 'meera.iyer@vaaree.example' : 'arjun.kapoor@vaaree.example', `199${n % 10}-0${(n % 9) + 1}-1${n % 9}`, n % 2 ? 'Male' : 'Female', null, null,
         `97${String(20000000 + n * 1234567).slice(0, 8)}`, n % 3 ? 'Single' : 'Married', n % 3 ? null : 'Demo Spouse', `196${n % 10}-04-12`, c[2], c[0], c[1], `PH${1000 + n}`, ['A+', 'B+', 'O+', 'AB+'][n % 4]]);
     n++;
   }
@@ -98,11 +98,9 @@ async function main() {
   const a6 = await mk('Rohit Sethi', 'Operations Executive', 'Operations', 'Arjun Kapoor', 0, 300); await accept(a6, 250);   // joins today -> Day 1
   await ob.setFirstTime(a5, true, 'seed');
   // Pre-fill a candidate's forms & a document to demo auto-population
-  await ob.savePfForm(a1, { email: 'anaya.demo@mail.example', name: 'Anaya Rao', doj: d(10), prev_employment: 'Yes', uan: '100200300400', prev_pf_no: 'KN/BLR/0012345/000/0001234', dob: '1995-06-14', gender: 'Female', marital_status: 'Single', father_name: 'Demo Father', mobile: '9800000001', qualification: 'B.Des', first_pf_doj: '2018-07-02', intl_worker: 'No', personal_email: 'anaya.demo@mail.example', bank_acct: '123456789012', bank_name: 'Anaya Rao', ifsc: 'HDFC0001234', pan: 'ABCDE1234F', pan_name: 'ANAYA RAO', aadhaar: '123412341234', aadhaar_name: 'Anaya Rao', declaration: 'on' }, true, 'seed');
+  await ob.savePfForm(a1, { email: 'anaya.demo@mail.example', name: 'Anaya Rao', doj: d(10), prev_employment: 'Yes', uan: '100200300400', prev_pf_no: 'KN/BLR/0012345/000/0001234', dob: '1995-06-14', gender: 'Female', marital_status: 'Single', father_name: 'Demo Father', mobile: '9800000001', qualification: 'B.Des', first_pf_doj: '2018-07-02', intl_worker: 'No', personal_email: 'anaya.demo@mail.example', bank_acct: '123456789012', bank_name: 'Anaya Rao', ifsc: 'HDFC0001234', declaration: 'on' }, true, 'seed');
   await q("UPDATE candidates SET first_time_status=first_time_status WHERE id=$1", [a1]);
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
-  const file = new File([pdf], 'pan-front.pdf', { type: 'application/pdf' });
-  await ob.uploadDocument(a1, 'pan_front', file, 'seed');
   await ob.uploadDocument(a1, 'cancelled_cheque', new File([pdf], 'cheque.pdf'), 'seed');
   await ob.reviewDocument(a1, 'cancelled_cheque', 'Rejected', 'Image is cropped – the MICR line is not visible', 'seed');
   await ob.setFirstTime(a5, true, 'seed');
