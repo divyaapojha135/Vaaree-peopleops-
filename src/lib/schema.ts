@@ -146,9 +146,10 @@ export const IT_TASKS = [
 ];
 export const DAY1_TASKS: [string, string, string][] = [
   ['d1_form', 'HR details form completed', 'HR'], ['d1_empid', 'Employee ID generated', 'HR'],
-  ['d1_email', 'Official email ID created and activated', 'IT'], ['d1_card', 'Access card issued', 'IT'],
+  ['d1_email', 'Official email ID created and activated', 'IT'], ['d1_card', 'Access card issued', 'HR'],
   ['d1_laptop', 'Laptop handed over', 'IT'], ['d1_asset_ack', 'Asset acknowledgement received', 'HR'],
-  ['d1_peoplehum', 'PeopleHum profile created or verified', 'Payroll'], ['d1_induction', 'HR induction completed', 'HR'],
+  ['d1_peoplehum', 'PeopleHum account created', 'HR'], ['d1_induction', 'HR induction completed', 'HR'],
+  ['d1_buddy', 'Buddy assigned and introduced', 'HR'], ['d1_buddy_checkin', 'Buddy welcome check-in completed', 'Manager'],
 ];
 export const PRE_EXIT_TASKS: [string, string, string][] = [
   ['pe_kt', 'Knowledge transfer', 'Manager'], ['pe_handover', 'Pending work handover', 'Manager'],

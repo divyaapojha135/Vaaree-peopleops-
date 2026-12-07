@@ -312,9 +312,9 @@ export async function getPf(id: number, reveal = false) {
 export async function runItIntimation(id: number) {
   const c = await one<any>('SELECT * FROM candidates WHERE id=$1', [id]);
   if (!c || !c.accepted_at || ['Offer Withdrawn', 'Offer Declined'].includes(c.status)) return;
-  await ensureTasks('candidate', id, 'it_prep', IT_TASKS.map(([k, t]) => [k, t, 'IT'] as [string, string, string]), addHours(istDate(c.date_of_joining), -12), c.manager_email);
+  await ensureTasks('candidate', id, 'it_prep', IT_TASKS.map(([k, t]) => [k, t, k === 'access_card_prep' ? 'HR' : 'IT'] as [string, string, string]), addHours(istDate(c.date_of_joining), -12), c.manager_email);
   const list = await openTasks('candidate', id, 'it_prep');
-  await sendTemplate('it_intimation', await candCtx(c, { checklist: bullet(IT_TASKS.map(([, t]) => ({ title: t }))) }), { dedupe: `it:${id}`, ref: { type: 'candidate', id } });
+  await sendTemplate('it_intimation', await candCtx(c, { checklist: bullet(IT_TASKS.filter(([k]) => k !== 'access_card_prep').map(([, t]) => ({ title: t }))) }), { dedupe: `it:${id}`, ref: { type: 'candidate', id } });
   await notify({ role: 'it', title: `IT preparation: ${c.name}`, body: `Joins ${fmtDate(c.date_of_joining)}`, link: '/tasks' });
   void list;
 }

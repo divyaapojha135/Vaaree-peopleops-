@@ -11,6 +11,7 @@ import { canUpdateTask } from '@/lib/tasks';
 import { TaskForm } from '@/components/TaskForm';
 import { dec, maskAadhaar, maskPan, maskAcct, maskGeneric } from '@/lib/crypto';
 import { audit } from '@/lib/core';
+import { Journey } from './Journey';
 
 export default async function Detail({ params, searchParams: sp }: { params: { id: string }; searchParams: Record<string, string> }) {
   const u = await requireUser(['hr_admin', 'payroll', 'it', 'manager']);
@@ -34,6 +35,7 @@ export default async function Detail({ params, searchParams: sp }: { params: { i
       <Flash sp={sp} />
       <Tabs base={`/onboarding/${id}`} tabs={tabs} active={tab} />
 
+      {tab === 'overview' && c.accepted_at && <Journey c={c} id={id} user={u} sensitive={sensitive} />}
       {tab === 'overview' && (
         <div className="grid gap-4 lg:grid-cols-3">
           <Card title="Offer & joining" className="lg:col-span-2">
