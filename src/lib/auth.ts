@@ -28,7 +28,16 @@ export function logout() { cookies().delete(COOKIE); }
 /** Sign-in is switched off unless OPEN_ACCESS=false. Everyone then acts as the first active HR admin. */
 export const OPEN_ACCESS = process.env.OPEN_ACCESS !== 'false';
 export async function getUser(): Promise<User | null> {
-  if (OPEN_ACCESS) return (await one<User>("SELECT id,email,name,role FROM users WHERE role='hr_admin' AND active ORDER BY id LIMIT 1")) || null;
+  if (OPEN_ACCESS) {
+    const find = () => one<User>("SELECT id,email,name,role FROM users WHERE role='hr_admin' AND active ORDER BY id LIMIT 1");
+    const u = await find();
+    if (u) return u;
+    // Empty database on a fresh deployment: load the fictional demo data once, then continue.
+    const g = globalThis as any;
+    g.__vseed = g.__vseed || import('./seed').then((m) => m.seedDemo(false)).catch((e) => { g.__vseed = null; throw e; });
+    await g.__vseed;
+    return (await find()) || null;
+  }
   const t = verifyToken<{ uid: number }>(cookies().get(COOKIE)?.value);
   if (!t) return null;
   const u = await one<User & { active: boolean }>('SELECT id,email,name,role,active FROM users WHERE id=$1', [t.uid]);
@@ -36,7 +45,7 @@ export async function getUser(): Promise<User | null> {
 }
 export async function requireUser(roles?: Role[]): Promise<User> {
   const u = await getUser();
-  if (!u) redirect('/login');
+  if (!u) { if (OPEN_ACCESS) throw new Error('No HR admin user exists in the database.'); redirect('/login'); }
   if (roles && !roles.includes(u.role)) redirect('/dashboard?denied=1');
   return u;
 }

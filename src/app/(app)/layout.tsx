@@ -9,6 +9,7 @@ import { automation } from '@/lib/core';
 import { headers } from 'next/headers';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // first visit may load the demo data into an empty database
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
