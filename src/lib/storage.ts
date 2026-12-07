@@ -4,7 +4,9 @@ import crypto from 'node:crypto';
 import { encryptBuf, decryptBuf } from './crypto';
 import { q, one } from './db';
 
-const dir = () => { const d = path.resolve(process.env.STORAGE_DIR || './storage'); fs.mkdirSync(d, { recursive: true }); return d; };
+// Files are stored AES-256-GCM encrypted inside Postgres (files.data) so they survive serverless hosts such as Vercel.
+// Rows created before migration 002 keep their encrypted blob on disk (STORAGE_DIR) and are still readable.
+const dir = () => path.resolve(process.env.STORAGE_DIR || './storage');
 export const ALLOWED = new Map([['application/pdf', 'pdf'], ['image/jpeg', 'jpg'], ['image/png', 'png']]);
 export const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -22,15 +24,15 @@ export async function saveUpload(file: File, meta: { owner_type: string; owner_i
   if (!mime && allowDocx && buf.subarray(0, 2).toString() === 'PK') mime = 'application/octet-stream';
   if (!mime) throw new Error('Only PDF, JPG or PNG files are accepted');
   const key = crypto.randomUUID() + '.bin';
-  fs.writeFileSync(path.join(dir(), key), encryptBuf(buf), { mode: 0o600 });
   const safeName = file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 120);
-  const r = await one<{ id: number }>('INSERT INTO files(owner_type,owner_id,kind,file_name,mime,size,storage_key,uploaded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id', [meta.owner_type, meta.owner_id, meta.kind, safeName, mime, buf.length, key, meta.by]);
+  const r = await one<{ id: number }>('INSERT INTO files(owner_type,owner_id,kind,file_name,mime,size,storage_key,uploaded_by,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id', [meta.owner_type, meta.owner_id, meta.kind, safeName, mime, buf.length, key, meta.by, encryptBuf(buf)]);
   return r!.id;
 }
 export async function readFileById(id: number) {
   const f = await one<any>('SELECT * FROM files WHERE id=$1', [id]);
   if (!f) return null;
-  return { meta: f, data: decryptBuf(fs.readFileSync(path.join(dir(), f.storage_key))) };
+  const blob: Buffer = f.data ? Buffer.from(f.data) : fs.readFileSync(path.join(dir(), f.storage_key));
+  return { meta: f, data: decryptBuf(blob) };
 }
 export async function deleteFileById(id: number) {
   const f = await one<any>('SELECT * FROM files WHERE id=$1', [id]);

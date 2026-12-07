@@ -5,7 +5,7 @@ import { encryptBuf, decryptBuf } from './crypto';
 import { deleteFileById } from './storage';
 
 const TABLES = ['users', 'settings', 'candidates', 'candidate_documents', 'form_questions', 'form_responses', 'pf_details', 'employees', 'offboarding', 'fnf', 'tasks', 'email_templates', 'email_log', 'jobs', 'audit_logs', 'consents', 'files'];
-const dir = () => { const d = path.join(path.resolve(process.env.STORAGE_DIR || './storage'), 'backups'); fs.mkdirSync(d, { recursive: true }); return d; };
+const dir = () => path.join(path.resolve(process.env.STORAGE_DIR || './storage'), 'backups'); // legacy location for backups made before migration 002
 
 /** Logical backup of every table (sensitive columns are already field-encrypted) wrapped in AES-256-GCM. Pair with Supabase PITR / pg_dump for physical backups. */
 export async function createBackup(by: string) {
@@ -13,14 +13,13 @@ export async function createBackup(by: string) {
   for (const t of TABLES) dump.tables[t] = await q(`SELECT * FROM ${t}`);
   const name = `backup-${new Date().toISOString().replace(/[:.]/g, '-')}.vpbak`;
   const buf = encryptBuf(Buffer.from(JSON.stringify(dump)));
-  fs.writeFileSync(path.join(dir(), name), buf, { mode: 0o600 });
-  await q('INSERT INTO backups(file_name,size,created_by) VALUES($1,$2,$3)', [name, buf.length, by]);
+  await q('INSERT INTO backups(file_name,size,created_by,data) VALUES($1,$2,$3,$4)', [name, buf.length, by, buf]);
   return name;
 }
 export async function readBackup(id: number) {
   const b = await one<any>('SELECT * FROM backups WHERE id=$1', [id]);
   if (!b) return null;
-  return { name: b.file_name, data: fs.readFileSync(path.join(dir(), b.file_name)) };
+  return { name: b.file_name, data: b.data ? Buffer.from(b.data) : fs.readFileSync(path.join(dir(), b.file_name)) };
 }
 export const decryptBackup = (b: Buffer) => JSON.parse(decryptBuf(b).toString());
 
