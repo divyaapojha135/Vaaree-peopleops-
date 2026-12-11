@@ -17,7 +17,8 @@ export async function saveAutomationAction(fd: FormData) {
     const patch: any = {};
     for (const k of NUMS) { const v = Number(fd.get(k)); if (!(v >= 0 && v <= 3650)) throw new Error(`Invalid value for ${k}`); patch[k] = v; }
     if (patch.offer_accept_hours < 1 || patch.docs_reminder_every_hours < 1 || patch.manager_reminder_hours < 1 || patch.fnf_reminder_every_hours < 1) throw new Error('Reminder/acceptance intervals must be at least 1 hour');
-    for (const k of ['reporting_time', 'office_location', 'hr_contact', 'joining_instructions', 'hr_email', 'payroll_email', 'it_email', 'hr_admin_email']) patch[k] = str(fd, k);
+    for (const k of ['reporting_time', 'office_location', 'office_map_url', 'hr_contact', 'joining_instructions', 'hr_email', 'payroll_email', 'it_email', 'hr_admin_email']) patch[k] = str(fd, k);
+    if (patch.office_map_url && !/^https?:\/\//i.test(patch.office_map_url)) throw new Error('Office map link must start with http:// or https://');
     if (!/^\d{2}:\d{2}$/.test(patch.reporting_time)) throw new Error('Reporting time must be HH:MM');
     patch.email_mode = fd.get('email_mode') === 'gmail' ? 'gmail' : 'sandbox';
     await saveAutomation(patch);

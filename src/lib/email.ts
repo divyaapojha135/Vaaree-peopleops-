@@ -19,10 +19,10 @@ export function render(tpl: string, ctx: Record<string, any>, html = false): str
     return html && !/_link$/.test(k) ? esc(v) : String(v);
   });
 }
-const linkify = (s: string) => s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#445c3d;font-weight:600">$1</a>');
+const linkify = (s: string) => s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#6b1020;font-weight:600">$1</a>');
 export function toHtml(text: string): string {
   const body = linkify(esc(text).replace(/\n/g, '<br>')).replace(/&amp;/g, '&');
-  return `<div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#2f3d2b;background:#fffef9;padding:24px"><div style="border-top:4px solid #6b8e5f;padding-top:16px;max-width:600px">${body}<hr style="border:none;border-top:1px solid #e6ede2;margin:24px 0"><div style="font-size:12px;color:#6b8e5f">Vaaree · People Team</div></div></div>`;
+  return `<div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#181310;background:#fffef9;padding:24px"><div style="border-top:4px solid #fdc83f;padding-top:16px;max-width:600px">${body}<hr style="border:none;border-top:1px solid #e6ede2;margin:24px 0"><div style="font-size:12px;color:#fdc83f">Vaaree · People Team</div></div></div>`;
 }
 /** Mask secure links/tokens so logs never contain live access URLs. */
 export const redact = (s: string) => s.replace(/(https?:\/\/[^\s]*?\/(?:offer|onboard|joining)\/)[A-Za-z0-9_.\-]+/g, '$1••••••••');

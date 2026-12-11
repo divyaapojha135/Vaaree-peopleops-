@@ -9,6 +9,8 @@ import { dec, maskAadhaar, maskPan } from '@/lib/crypto';
 import { OPEN_ACCESS } from '@/lib/auth';
 import { audit } from '@/lib/core';
 import { updateEmployeeAction } from '../actions';
+import { reviewsFor } from '@/lib/scorecard';
+import Scorecard, { type Milestone } from './Scorecard';
 
 export default async function Emp({ params, searchParams: sp }: { params: { id: string }; searchParams: Record<string, string> }) {
   const u = await requireUser(['hr_admin', 'payroll', 'employee']);
@@ -26,6 +28,18 @@ export default async function Emp({ params, searchParams: sp }: { params: { id: 
     return e[c.field];
   };
   const editable = u.role === 'hr_admin';
+  let card: React.ReactNode = null;
+  if (u.role === 'hr_admin') {
+    const cand = e.candidate_id ? await one<any>('SELECT offer_released_at::text AS rel, accepted_at::text AS acc FROM candidates WHERE id=$1', [e.candidate_id]) : null;
+    const off = await one<any>('SELECT resignation_date::text AS rd, COALESCE(confirmed_lwd,proposed_lwd)::text AS lwd FROM offboarding WHERE employee_ref=$1 ORDER BY id DESC LIMIT 1', [id]);
+    const ms: Milestone[] = [];
+    if (cand?.rel) ms.push({ date: cand.rel.slice(0, 10), title: 'Offer released', tone: 'blue' });
+    if (cand?.acc) ms.push({ date: cand.acc.slice(0, 10), title: 'Offer accepted', tone: 'blue' });
+    if (e.date_of_joining) ms.push({ date: ymdOf(e.date_of_joining), title: 'Joined Vaaree', sub: e.designation || '', tone: 'green' });
+    if (off?.rd) ms.push({ date: off.rd, title: 'Resignation submitted', tone: 'amber' });
+    if (off?.lwd) ms.push({ date: off.lwd, title: 'Last working day', tone: 'red' });
+    card = <Scorecard emp={e} reviews={await reviewsFor(id)} milestones={ms} id={id} />;
+  }
   const edit = HR_MASTER_COLUMNS.filter((c) => !['sl_no', 'age'].includes(c.field));
   return (
     <>
@@ -35,6 +49,7 @@ export default async function Emp({ params, searchParams: sp }: { params: { id: 
         {u.role !== 'employee' && <Link href="/employees" className="btn-ghost">← All</Link>}
       </PageHeader>
       <Flash sp={sp} />
+      {card}
       <Card title="HR master record (column names as in the master sheet)">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{HR_MASTER_COLUMNS.map((c, i) => <Kv key={c.field} k={`${i + 1}. ${c.header}${c.field.startsWith('kid') ? ' (' + c.field.slice(3, 4) + ')' : ''}`} v={String(show(c) ?? '')} />)}</dl>
       </Card>

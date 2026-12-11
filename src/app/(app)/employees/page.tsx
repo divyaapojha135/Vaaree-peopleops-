@@ -5,7 +5,7 @@ import { q } from '@/lib/db';
 import { PageHeader, Flash, Table, Badge, Field, Card } from '@/components/ui';
 import { DEPARTMENTS, HR_MASTER_COLUMNS } from '@/lib/schema';
 import { fmtDate, ageFrom } from '@/lib/util';
-import { pushSheetsAction } from './actions';
+import { pushSheetsAction, loadSampleReviewsAction } from './actions';
 import { googleConfigured } from '@/lib/google';
 
 export default async function Employees({ searchParams: sp }: { searchParams: Record<string, string> }) {
@@ -23,6 +23,7 @@ export default async function Employees({ searchParams: sp }: { searchParams: Re
       <PageHeader title="Employee Master Records" sub={`${rows.length} record(s) · ${HR_MASTER_COLUMNS.length} master columns, exported with the original column names and order`}>
         <a className="btn" href="/api/export/master">⬇ Excel (masked)</a>
         {u.role === 'hr_admin' && <a className="btn-ghost" href="/api/export/master?full=1">⬇ Excel (full, audited)</a>}
+      {u.role === 'hr_admin' && <form action={loadSampleReviewsAction}><button className="btn-ghost" title="Adds fictional reviews for demo employees only">Load sample scorecards</button></form>}
       </PageHeader>
       <Flash sp={sp} />
       <form className="card mb-4 grid gap-3 sm:grid-cols-4" method="get"><Field label="Search" name="q" defaultValue={sp.q} placeholder="Name or ID" /><Field label="Department" name="dept" type="select" options={DEPARTMENTS} defaultValue={sp.dept} /><Field label="Status" name="status" type="select" options={['Joining', 'Active', 'Notice Period', 'Exited']} defaultValue={sp.status} /><div className="flex items-end"><button className="btn">Filter</button></div></form>

@@ -88,3 +88,52 @@ export async function toggleFirstTimeAction(fd: FormData) {
   const id = Number(fd.get('id'));
   await run(back(id, 'documents'), async () => { const u = await guard('hr_admin', 'payroll'); await ob.setFirstTime(id, fd.get('on') === '1', u.email); });
 }
+
+export async function setJoiningDateAction(fd: FormData) {
+  const id = Number(fd.get('id'));
+  await run(`/onboarding/${id}`, async () => {
+    const u = await guard('hr_admin');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const d = fd.get('today') ? today : str(fd, 'date_of_joining') || today;
+    await ob.updateJoining(id, d, u.email);
+    return d === today ? 'Joining date set to today' : 'Joining date updated';
+  });
+}
+
+/** Offer was accepted outside the portal: add the person, mark the offer accepted and start onboarding. */
+export async function addJoinerAction(fd: FormData) {
+  await run('/onboarding', async () => {
+    const u = await guard('hr_admin');
+    const id = await ob.createCandidate({
+      name: str(fd, 'name'), personal_email: str(fd, 'personal_email'), phone: str(fd, 'phone'), designation: str(fd, 'designation'), department: str(fd, 'department'),
+      reporting_manager: str(fd, 'reporting_manager'), employment_type: 'Full-time', date_of_joining: str(fd, 'date_of_joining'),
+    }, null, u.email);
+    await q("UPDATE candidates SET offer_deadline = now() + interval '1 hour' WHERE id=$1", [id]);
+    await ob.acceptOffer(id, u.email);
+    await kick();
+    return `${str(fd, 'name')} added. Onboarding links are on their page (open the name below).`;
+  });
+}
+
+/** Offer was accepted outside the portal (or was marked declined/overdue by mistake): mark it accepted and start onboarding. */
+export async function markAcceptedAction(fd: FormData) {
+  const id = Number(fd.get('id'));
+  await run(`/onboarding/${id}`, async () => {
+    const u = await guard('hr_admin');
+    await q("UPDATE candidates SET status='Acceptance Pending', stage=CASE WHEN stage='Closed' THEN 'Offer' ELSE stage END, offer_deadline = now() + interval '1 hour' WHERE id=$1 AND accepted_at IS NULL", [id]);
+    await ob.acceptOffer(id, u.email);
+    await kick();
+    return 'Marked as offer accepted. Onboarding has started.';
+  });
+}
+
+export async function setBuddyAction(fd: FormData) {
+  const id = Number(fd.get('id'));
+  await run(`/onboarding/${id}`, async () => {
+    await guard('hr_admin');
+    const name = str(fd, 'buddy_name'), phone = str(fd, 'buddy_phone'), email = str(fd, 'buddy_email');
+    if (name && email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Please enter a valid official email for the buddy');
+    await q('UPDATE candidates SET buddy_name=$2, buddy_phone=$3, buddy_email=$4 WHERE id=$1', [id, name || null, phone || null, email || null]);
+    return name ? 'Buddy details saved. The candidate can see them on their welcome page.' : 'Buddy removed';
+  });
+}

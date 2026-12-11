@@ -9,8 +9,18 @@ async function open(): Promise<Client> {
     const { Pool, types } = await import('pg');
     types.setTypeParser(1082, (v: string) => v); // keep DATE as 'YYYY-MM-DD' (no timezone shifts)
     types.setTypeParser(1700, (v: string) => v);
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8, ssl: process.env.DATABASE_URL.includes('localhost') ? undefined : { rejectUnauthorized: false } });
-    return { query: (s, p) => pool.query(s, p) as any, exec: (s) => pool.query(s) };
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 20000, allowExitOnIdle: true, ssl: process.env.DATABASE_URL.includes('localhost') ? undefined : { rejectUnauthorized: false } });
+    pool.on('error', () => {});
+    const retry = async <T,>(fn: () => Promise<T>): Promise<T> => {
+      for (let i = 0; ; i++) {
+        try { return await fn(); } catch (e: any) {
+          const m = String(e?.code || '') + String(e?.message || '');
+          if (i < 3 && /EAUTHTIMEOUT|ECONNRESET|ETIMEDOUT|Connection terminated|timeout expired|57P01/i.test(m)) { await new Promise((r) => setTimeout(r, 400 * (i + 1))); continue; }
+          throw e;
+        }
+      }
+    };
+    return { query: (s, p) => retry(() => pool.query(s, p)) as any, exec: (s) => retry(() => pool.query(s)) };
   }
   // Embedded Postgres (PGlite) for zero-config local development & demos.
   const { PGlite } = await import('@electric-sql/pglite');

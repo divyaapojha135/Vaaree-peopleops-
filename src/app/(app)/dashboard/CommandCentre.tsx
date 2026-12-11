@@ -1,4 +1,6 @@
 'use client';
+import { CountUp } from '@/components/CountUp';
+import { OfficeScene } from '@/components/OfficeScene';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { CC, Emp, Joiner, Leaver, Action } from '@/lib/commandcentre';
@@ -43,7 +45,7 @@ function Bar({ pct, tone = 'sage' }: { pct: number; tone?: 'sage' | 'amber' | 'r
   const t = pct >= 100 ? 'bg-emerald-600' : pct >= 60 ? 'bg-emerald-500' : pct >= 30 ? 'bg-amber-500' : 'bg-rose-400';
   return (
     <div className="flex min-w-[130px] items-center gap-2" title={pct + '% complete'}>
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200/80"><div className={cx('h-full rounded-full transition-all duration-500', tone === 'sage' ? t : c)} style={{ width: Math.max(2, pct) + '%' }} /></div>
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200/80"><div className={cx('grow h-full rounded-full transition-all duration-500', tone === 'sage' ? t : c)} style={{ width: Math.max(2, pct) + '%' }} /></div>
       <span className="w-9 text-right text-xs font-semibold tabular-nums">{pct}%</span>
     </div>
   );
@@ -159,49 +161,50 @@ export default function CommandCentre({ data, viewer }: { data: CC; viewer: { na
   const anyFilter = !!(search || dept || status || period !== 'quarter');
 
   return (
-    <div className="-mx-1 space-y-6 text-stone-800">
+    <div className="cc -mx-1 space-y-6 text-stone-800">
       {/* ===== hero + filters ===== */}
-      <div className="relative overflow-visible rounded-3xl bg-gradient-to-br from-[#3b4a35] via-[#4a5d43] to-[#6b7f5c] p-6 text-white shadow-lg sm:p-8">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl opacity-25" aria-hidden><div className="absolute -right-10 -top-16 h-64 w-64 rounded-full bg-[#e9c98b] blur-3xl" /><div className="absolute -bottom-20 left-10 h-56 w-56 rounded-full bg-[#d98f6a] blur-3xl" /></div>
+      <div className="aurora hero-bg relative !overflow-visible rounded-3xl bg-gradient-to-br from-[#4d0c18] via-[#6b1020] to-[#8c1a2e] p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl opacity-25" aria-hidden><div className="absolute -right-10 -top-16 h-64 w-64 rounded-full bg-[#fdc83f] blur-3xl" /><div className="absolute -bottom-20 left-10 h-56 w-56 rounded-full bg-[#d98f6a] blur-3xl" /></div>
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#e9dcb8]">People Command Centre</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, {viewer.name.split(' ')[0]}</h1>
-            <p className="mt-1 text-sm text-[#e3e9dc]">{fmt(today)} · {data.emps.filter((e) => e.status !== 'Exited').length} people at Vaaree{urgent > 0 ? <> · <a href="#attention" className="font-medium text-[#ffd9b8] underline decoration-dotted underline-offset-4">{urgent} item{urgent > 1 ? 's' : ''} need attention today</a></> : ' · all caught up'}</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, <span className="marker">{viewer.name.split(' ')[0]}</span></h1>
+            <p className="mt-1 text-sm text-[#fbe9df]">{fmt(today)} · {data.emps.filter((e) => e.status !== 'Exited').length} people at Vaaree{urgent > 0 ? <> · <span aria-hidden className="live-dot mr-1.5 inline-block h-2 w-2 rounded-full bg-[#ffd9b8]" /><a href="#attention" className="font-medium text-[#ffd9b8] underline decoration-dotted underline-offset-4">{urgent} item{urgent > 1 ? 's' : ''} need attention today</a></> : ' · all caught up'}</p>
           </div>
           <div className="relative w-full sm:w-80">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"><Icon k="search" /></span>
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search any employee or candidate…" aria-label="Search employees and candidates" className="!w-full !rounded-xl !border-0 !bg-white/95 !py-3 !pl-11 !pr-3 !text-sm !text-stone-800 shadow-md" />
             {hits.length > 0 && (
               <ul className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-stone-200 bg-white text-stone-800 shadow-xl">
-                {hits.map((h, i) => <li key={i}><Link href={h.href} className="block px-4 py-2.5 hover:bg-stone-50"><span className="block text-sm font-medium !text-stone-800">{h.name}</span><span className="block text-xs text-stone-500">{h.sub}</span></Link></li>)}
+                {hits.map((h, i) => <li key={i}><Link href={h.href} className="hl block px-4 py-2.5"><span className="block text-sm font-medium !text-stone-800">{h.name}</span><span className="block text-xs text-stone-500">{h.sub}</span></Link></li>)}
               </ul>
             )}
           </div>
         </div>
         <div className="relative mt-5 flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl bg-black/15 p-1 backdrop-blur" role="group" aria-label="Period">
-            {(['week', 'month', 'quarter', 'year', 'all'] as Period[]).map((p) => <button key={p} onClick={() => setPeriod(p)} className={cx('rounded-lg px-3 py-1.5 text-xs font-medium transition', period === p ? 'bg-white text-[#3b4a35] shadow' : 'text-[#e3e9dc] hover:bg-white/10')}>{p === 'all' ? 'All time' : PERIOD_LABEL[p]}</button>)}
+            {(['week', 'month', 'quarter', 'year', 'all'] as Period[]).map((p) => <button key={p} onClick={() => setPeriod(p)} className={cx('rounded-lg px-3 py-1.5 text-xs font-medium transition', period === p ? 'bg-white text-[#4d0c18] shadow' : 'text-[#fbe9df] hover:bg-white/10')}>{p === 'all' ? 'All time' : PERIOD_LABEL[p]}</button>)}
           </div>
           <select value={dept} onChange={(e) => setDept(e.target.value)} aria-label="Department" className="!w-auto !rounded-xl !border-0 !bg-white/95 !py-2 !text-xs !text-stone-700"><option value="">All departments</option>{data.departments.map((d) => <option key={d} value={d}>{d}</option>)}</select>
           <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" className="!w-auto !rounded-xl !border-0 !bg-white/95 !py-2 !text-xs !text-stone-700"><option value="">Any status</option>{statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}</select>
-          <label className="!mb-0 flex items-center gap-1 text-xs text-[#e3e9dc]">From<input type="date" value={cf} onChange={(e) => { setCf(e.target.value); setPeriod('custom'); }} className="!w-auto !rounded-lg !border-0 !bg-white/95 !px-2 !py-1.5 !text-xs !text-stone-700" /></label>
-          <label className="!mb-0 flex items-center gap-1 text-xs text-[#e3e9dc]">To<input type="date" value={ct} onChange={(e) => { setCt(e.target.value); setPeriod('custom'); }} className="!w-auto !rounded-lg !border-0 !bg-white/95 !px-2 !py-1.5 !text-xs !text-stone-700" /></label>
+          <label className="!mb-0 flex items-center gap-1 text-xs text-[#fbe9df]">From<input type="date" value={cf} onChange={(e) => { setCf(e.target.value); setPeriod('custom'); }} className="!w-auto !rounded-lg !border-0 !bg-white/95 !px-2 !py-1.5 !text-xs !text-stone-700" /></label>
+          <label className="!mb-0 flex items-center gap-1 text-xs text-[#fbe9df]">To<input type="date" value={ct} onChange={(e) => { setCt(e.target.value); setPeriod('custom'); }} className="!w-auto !rounded-lg !border-0 !bg-white/95 !px-2 !py-1.5 !text-xs !text-stone-700" /></label>
           {anyFilter && <button onClick={() => { setSearch(''); setDept(''); setStatus(''); setPeriod('quarter'); setCf(''); setCt(''); }} className="rounded-lg px-3 py-1.5 text-xs font-medium text-[#ffd9b8] underline decoration-dotted underline-offset-4">Reset</button>}
         </div>
-        <p className="relative mt-2 text-[11px] text-[#cfd8c6]">The period applies to exits and to the joining-vs-exit trend. Department, status and search apply everywhere.</p>
+        <p className="relative mt-2 text-[11px] text-[#f3d9cc]">The period applies to exits and to the joining-vs-exit trend. Department, status and search apply everywhere.</p>
+        <div className="relative mt-5 hidden md:block"><OfficeScene /></div>
       </div>
 
       {/* ===== KPI cards ===== */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" role="tablist" aria-label="Key numbers">
-        {cards.map((c) => (
-          <button key={c.k} role="tab" aria-selected={kpi === c.k} onClick={() => setKpi(kpi === c.k ? null : c.k)}
-            className={cx('group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-gradient-to-br p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2', c.tone, kpi === c.k ? `ring-2 ${c.ring} shadow-md` : '')}>
+        {cards.map((c, ci) => (
+          <button key={c.k} style={{ animationDelay: `${ci * 90}ms` }} role="tab" aria-selected={kpi === c.k} onClick={() => setKpi(kpi === c.k ? null : c.k)}
+            className={cx('pop group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-gradient-to-br p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2', c.tone, kpi === c.k ? `ring-2 ${c.ring} shadow-md` : '')}>
             <div className="flex items-start justify-between">
-              <span className={cx('flex h-11 w-11 items-center justify-center rounded-xl', c.icon)}><Icon k={c.k} /></span>
+              <span className={cx('bob arch flex h-11 w-11 items-center justify-center', c.icon)} style={{ animationDelay: `${ci * 300}ms` }}><Icon k={c.k} /></span>
               <span className="text-[11px] font-medium uppercase tracking-wider opacity-60">{kpi === c.k ? 'Hide details ▲' : 'View details ▼'}</span>
             </div>
-            <div className="mt-4 text-4xl font-semibold tabular-nums tracking-tight">{c.value}</div>
+            <div className="mt-4 text-4xl font-semibold tabular-nums tracking-tight"><CountUp to={c.value} /></div>
             <div className="mt-0.5 text-sm font-medium">{c.title}</div>
             <div className="mt-1 text-xs opacity-70">{c.sum}</div>
           </button>
@@ -238,7 +241,7 @@ export default function CommandCentre({ data, viewer }: { data: CC; viewer: { na
                     <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600">{items.length}</span><span className="text-xs text-stone-400">{open ? '▲' : '▼'}</span>
                   </button>
                   {open && <ul className="divide-y divide-stone-100 border-t border-stone-100">{items.slice(0, 8).map((a, i) => (
-                    <li key={i}><Link href={a.href} className="flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50"><span className={cx('h-2 w-2 shrink-0 rounded-full', a.level === 'overdue' ? 'bg-rose-500' : a.level === 'soon' ? 'bg-amber-400' : 'bg-sky-400')} aria-hidden />
+                    <li key={i}><Link href={a.href} className="hl flex items-center gap-3 px-4 py-2.5"><span className={cx('h-2 w-2 shrink-0 rounded-full', a.level === 'overdue' ? 'bg-rose-500' : a.level === 'soon' ? 'bg-amber-400' : 'bg-sky-400')} aria-hidden />
                       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium !text-stone-800">{a.label}</span><span className="block truncate text-xs text-stone-500">{a.sub}</span></span><span className="text-xs text-stone-400">Open →</span></Link></li>
                   ))}{items.length > 8 && <li className="px-4 py-2 text-xs text-stone-400">+ {items.length - 8} more in this group</li>}</ul>}
                 </div>
@@ -255,13 +258,13 @@ export default function CommandCentre({ data, viewer }: { data: CC; viewer: { na
             <ul className="space-y-2.5">{deptData.map(([d, n]) => (
               <li key={d}><button onClick={() => setDept(dept === d ? '' : d)} className={cx('group grid w-full grid-cols-[120px_1fr_28px] items-center gap-3 rounded-lg px-1 py-0.5 text-left text-xs transition hover:bg-stone-50', dept && dept !== d && 'opacity-40')}>
                 <span className="truncate font-medium text-stone-700" title={d}>{d}</span>
-                <span className="h-3 overflow-hidden rounded-full bg-stone-100"><span className="block h-full rounded-full bg-gradient-to-r from-[#6b8e5f] to-[#9bb68d] transition-all duration-500" style={{ width: (n / deptData[0][1]) * 100 + '%' }} /></span>
+                <span className="h-3 overflow-hidden rounded-full bg-stone-100"><span className="grow block h-full rounded-full bg-gradient-to-r from-[#fdc83f] to-[#ffd84d] transition-all duration-500" style={{ width: (n / deptData[0][1]) * 100 + '%' }} /></span>
                 <span className="text-right font-semibold tabular-nums">{n}</span></button></li>
             ))}</ul>
           )}
         </Section>
 
-        <Section title="Joining vs exits" hint="Last 12 months, by joining date and last working day" right={<div className="flex gap-3 text-xs text-stone-500"><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-[#6b8e5f]" />Joined</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-[#d98f6a]" />Exited</span></div>}>
+        <Section title="Joining vs exits" hint="Last 12 months, by joining date and last working day" right={<div className="flex gap-3 text-xs text-stone-500"><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-[#fdc83f]" />Joined</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-[#d98f6a]" />Exited</span></div>}>
           <div className="relative" onMouseLeave={() => setHover(null)}>
             <svg viewBox="0 0 480 190" className="w-full" role="img" aria-label={`Joining versus exits for the last 12 months. ${months.reduce((s, m) => s + m.j, 0)} joined and ${months.reduce((s, m) => s + m.x, 0)} exited.`}>
               {[0, 0.5, 1].map((t) => <g key={t}><line x1="26" x2="476" y1={150 - t * 120} y2={150 - t * 120} stroke="#ece7da" /><text x="20" y={154 - t * 120} fontSize="9" textAnchor="end" fill="#9a9382">{Math.round(maxM * t)}</text></g>)}
@@ -270,9 +273,9 @@ export default function CommandCentre({ data, viewer }: { data: CC; viewer: { na
                 return (
                   <g key={m.key} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0}>
                     <rect x={x - 3} y="10" width="35" height="160" fill={hover === i ? '#f6f2e6' : 'transparent'} rx="6" />
-                    <rect x={x} y={150 - (m.j / maxM) * 120} width="13" height={(m.j / maxM) * 120} rx="3" fill="#6b8e5f" />
-                    <rect x={x + 15} y={150 - (m.x / maxM) * 120} width="13" height={(m.x / maxM) * 120} rx="3" fill="#d98f6a" />
-                    <text x={x + 14} y="168" fontSize="9" textAnchor="middle" fill={m.key === today.slice(0, 7) ? '#3b4a35' : '#9a9382'} fontWeight={m.key === today.slice(0, 7) ? 700 : 400}>{m.label}</text>
+                    <rect className="growY" style={{ animationDelay: `${i * 60}ms` }} x={x} y={150 - (m.j / maxM) * 120} width="13" height={(m.j / maxM) * 120} rx="3" fill="#fdc83f" />
+                    <rect className="growY" style={{ animationDelay: `${i * 60 + 120}ms` }} x={x + 15} y={150 - (m.x / maxM) * 120} width="13" height={(m.x / maxM) * 120} rx="3" fill="#d98f6a" />
+                    <text x={x + 14} y="168" fontSize="9" textAnchor="middle" fill={m.key === today.slice(0, 7) ? '#4d0c18' : '#9a9382'} fontWeight={m.key === today.slice(0, 7) ? 700 : 400}>{m.label}</text>
                   </g>
                 );
               })}
@@ -289,7 +292,7 @@ export default function CommandCentre({ data, viewer }: { data: CC; viewer: { na
               if (!d) return <div key={i} />;
               const ev = events.filter((e) => e.d === d), j = ev.filter((e) => e.kind === 'join').length, x = ev.length - j;
               return (
-                <button key={d} onClick={() => setCalDay(d)} className={cx('relative flex aspect-square flex-col items-center justify-center rounded-lg text-xs transition', calDay === d ? 'bg-[#3b4a35] text-white' : d === today ? 'bg-amber-50 font-semibold text-amber-900 ring-1 ring-amber-300' : 'hover:bg-stone-100')} aria-label={`${fmt(d)}: ${j} joining, ${x} leaving`}>
+                <button key={d} onClick={() => setCalDay(d)} className={cx('relative flex aspect-square flex-col items-center justify-center rounded-lg text-xs transition', calDay === d ? 'bg-[#4d0c18] text-white' : d === today ? 'bg-amber-50 font-semibold text-amber-900 ring-1 ring-amber-300' : 'hover:bg-stone-100')} aria-label={`${fmt(d)}: ${j} joining, ${x} leaving`}>
                   {+d.slice(8)}<span className="mt-0.5 flex h-1.5 gap-0.5">{j > 0 && <i className="h-1.5 w-1.5 rounded-full bg-[#6fbf73]" />}{x > 0 && <i className="h-1.5 w-1.5 rounded-full bg-[#e0805a]" />}</span>
                 </button>
               );
@@ -321,7 +324,7 @@ function Stack({ parts }: { parts: [string, number, string][] }) {
   const total = parts.reduce((s, p) => s + p[1], 0);
   return (
     <div>
-      <div className="flex h-3 overflow-hidden rounded-full bg-stone-100" role="img" aria-label={parts.map((p) => `${p[0]} ${p[1]}`).join(', ')}>{total > 0 && parts.map(([l, n, c]) => n > 0 && <div key={l} className={cx(c, 'transition-all duration-500')} style={{ width: (n / total) * 100 + '%' }} title={`${l}: ${n}`} />)}</div>
+      <div className="flex h-3 overflow-hidden rounded-full bg-stone-100" role="img" aria-label={parts.map((p) => `${p[0]} ${p[1]}`).join(', ')}>{total > 0 && parts.map(([l, n, c]) => n > 0 && <div key={l} className={cx(c, 'grow transition-all duration-500')} style={{ width: (n / total) * 100 + '%' }} title={`${l}: ${n}`} />)}</div>
       <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">{parts.map(([l, n, c]) => <span key={l} className="flex items-center gap-1.5"><i className={cx('h-2.5 w-2.5 rounded-full', c)} />{l} <b className="tabular-nums">{n}</b></span>)}</div>
     </div>
   );

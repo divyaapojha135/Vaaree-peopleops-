@@ -18,7 +18,7 @@ export function Badge({ s, tone }: { s: string; tone?: 'green' | 'amber' | 'red'
 export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1>{title}</h1>{sub && <p className="mt-0.5 text-sm text-sage-500">{sub}</p>}</div>
+      <div><h1><span className="marker">{title}</span></h1>{sub && <p className="mt-0.5 text-sm text-sage-500">{sub}</p>}</div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
@@ -65,7 +65,7 @@ export const Table = ({ head, children, empty }: { head: string[]; children: Rea
 export function Progress({ pct }: { pct: number }) {
   return (
     <div className="flex items-center gap-2" aria-label={`${pct}% complete`}>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-sage-100"><div className={cls('h-full rounded-full', pct === 100 ? 'bg-emerald-500' : 'bg-amber-400')} style={{ width: pct + '%' }} /></div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-sage-100"><div className={cls('grow h-full rounded-full', pct === 100 ? 'bg-emerald-500' : 'bg-amber-400')} style={{ width: pct + '%' }} /></div>
       <span className="w-10 text-right text-xs font-medium">{pct}%</span>
     </div>
   );
@@ -85,8 +85,8 @@ export const Kv = ({ k, v }: { k: string; v: React.ReactNode }) => (
 export function Logo({ dark }: { dark?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="9" fill={dark ? '#fbf8ee' : '#55744b'} /><path d="M8 10l8 13 8-13" stroke={dark ? '#445c3d' : '#fbf8ee'} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <div className="leading-tight"><div className={cls('text-base font-semibold tracking-wide', dark ? 'text-ivory-100' : 'text-sage-800')}>Vaaree</div><div className={cls('text-[10px] uppercase tracking-[0.18em]', dark ? 'text-sage-300' : 'text-sage-500')}>PeopleOps</div></div>
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="9" fill={dark ? '#fdc83f' : '#8a1126'} /><path d="M8 10l8 13 8-13" stroke={dark ? '#4d0c18' : '#fff4ec'} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <div className="leading-tight"><div className={cls('text-base font-extrabold lowercase tracking-wide', dark ? 'text-ivory-100' : 'text-sage-800')}>Vaaree</div><div className={cls('text-[10px] uppercase tracking-[0.18em]', dark ? 'text-sage-300' : 'text-sage-500')}>PeopleOps</div></div>
     </div>
   );
 }

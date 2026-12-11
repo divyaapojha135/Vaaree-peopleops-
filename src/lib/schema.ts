@@ -203,6 +203,7 @@ export const DEFAULT_AUTOMATION = {
   default_notice_days: 60,
   reporting_time: '09:30',
   office_location: 'Vaaree HQ, 3rd Floor, Indiranagar, Bengaluru',
+  office_map_url: 'https://maps.app.goo.gl/4xQkJQb7RehmayHt9?g_st=iwb',
   hr_contact: 'People Team · people@vaaree.example · +91 80 0000 0000',
   joining_instructions: 'Please carry your original ID proof and a printed copy of your offer letter. Reach the reception 10 minutes early.',
   hr_email: 'hr@vaaree.example',

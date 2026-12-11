@@ -6,6 +6,7 @@ import { kick } from '@/lib/jobs';
 import { q } from '@/lib/db';
 import { PRIVACY_NOTICE } from '@/lib/schema';
 import { automation } from '@/lib/core';
+import { extractAndStore } from '@/lib/docextract';
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 async function wrap(path: string, fn: () => Promise<string | void>): Promise<never> {
@@ -64,9 +65,13 @@ export async function uploadDocAction(fd: FormData) {
   const tok = s(fd, 'token');
   await wrap(`/onboard/${tok}`, async () => {
     const c = await cand('onboard', tok);
-    await ob.uploadDocument(c.id, s(fd, 'doc'), fd.get('file') as File, 'candidate');
+    const file = fd.get('file') as File;
+    const doc = s(fd, 'doc');
+    await ob.uploadDocument(c.id, doc, file, 'candidate');
+    const mime = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg');
+    const found = await extractAndStore(c.id, doc, mime, Buffer.from(await file.arrayBuffer()));
     await kick();
-    return 'Document uploaded';
+    return found.length ? `Document uploaded. We filled in ${found.length} detail${found.length > 1 ? 's' : ''} for you to check.` : 'Document uploaded';
   });
 }
 export async function firstTimeAction(fd: FormData) {
@@ -88,5 +93,36 @@ export async function day1Action(fd: FormData) {
     await ob.submitDay1(c.id, input, 'employee');
     await kick();
     return 'Thank you! Your HR details have been submitted. Welcome to Vaaree.';
+  });
+}
+
+export async function startAction(fd: FormData) {
+  const tok = s(fd, 'token');
+  await wrap(`/onboard/${tok}`, async () => {
+    const c = await cand('onboard', tok);
+    if (!c.consent_at) throw new Error('Please give your consent first');
+    await q('UPDATE candidates SET portal_started_at=COALESCE(portal_started_at, now()) WHERE id=$1', [c.id]);
+    return 'Let\u2019s begin. Upload your documents below.';
+  });
+}
+/** One review form: onboarding questions and PF details are saved together, then submitted. */
+export async function submitAllAction(fd: FormData) {
+  const tok = s(fd, 'token');
+  await wrap(`/onboard/${tok}`, async () => {
+    const c = await cand('onboard', tok);
+    const answers: Record<string, any> = {};
+    const input: Record<string, string> = {};
+    for (const k of new Set([...fd.keys()])) {
+      if (k.startsWith('q_')) { const all = fd.getAll(k).map(String); answers[k.slice(2)] = all.length > 1 ? all : all[0]; }
+      else if (k.startsWith('pf_')) input[k.slice(3)] = String(fd.get(k) ?? '');
+    }
+    // Questions that also exist in the PF form are asked once: copy the answer across.
+    const qs = await q('SELECT id, maps_to FROM form_questions WHERE form_key=$1 AND active', ['onboarding']);
+    for (const x of qs as any[]) if (x.maps_to && answers[x.id] && !input[x.maps_to]) input[x.maps_to] = String(answers[x.id]);
+    const submit = fd.get('intent') === 'submit';
+    await ob.saveOnboardingForm(c.id, answers, submit, 'candidate');
+    await ob.savePfForm(c.id, input, submit, 'candidate');
+    await kick();
+    return submit ? 'Thank you! Your details are submitted.' : 'Draft saved';
   });
 }

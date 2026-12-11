@@ -44,8 +44,6 @@ export async function seedDemo(FRESH = false) {
     ['Emergency contact', 'Emergency Contact Name', 'text', undefined, true, 'emergency_name'],
     ['Emergency contact', 'Relationship', 'text', undefined, true, 'emergency_relationship'],
     ['Emergency contact', 'Emergency Contact Number', 'tel', undefined, true, 'emergency_phone'],
-    ['Preferences', 'T-shirt size (welcome kit)', 'select', ['XS', 'S', 'M', 'L', 'XL', 'XXL'], false, undefined],
-    ['Preferences', 'Dietary preference (for office events)', 'radio', ['Vegetarian', 'Non-vegetarian', 'Vegan', 'No preference'], false, undefined],
     ['Preferences', 'Anything we should know to make your first day easier?', 'textarea', undefined, false, undefined],
   ];
   let pos = 1;
@@ -95,6 +93,7 @@ export async function seedDemo(FRESH = false) {
   const a5 = await mk('Lavanya Pillai', 'Content Writer', 'Marketing', 'Arjun Kapoor', 4, 200); await accept(a5, 150);   // short runway: IT prep due
   const a6 = await mk('Rohit Sethi', 'Operations Executive', 'Operations', 'Arjun Kapoor', 0, 300); await accept(a6, 250);   // joins today -> Day 1
   await ob.setFirstTime(a5, true, 'seed');
+  await q("UPDATE tasks SET status='Completed',completed_by='seed',completed_at=now(),remarks='Neha Kulkarni' WHERE ref_type='candidate' AND ref_id=$1 AND task_key='d1_buddy'", [a6]);
   // Pre-fill a candidate's forms & a document to demo auto-population
   await ob.savePfForm(a1, { email: 'anaya.demo@mail.example', name: 'Anaya Rao', doj: d(10), prev_employment: 'Yes', uan: '100200300400', prev_pf_no: 'KN/BLR/0012345/000/0001234', dob: '1995-06-14', gender: 'Female', marital_status: 'Single', father_name: 'Demo Father', mobile: '9800000001', qualification: 'B.Des', first_pf_doj: '2018-07-02', intl_worker: 'No', personal_email: 'anaya.demo@mail.example', bank_acct: '123456789012', bank_name: 'Anaya Rao', ifsc: 'HDFC0001234', pan: 'ABCDE1234F', pan_name: 'ANAYA RAO', aadhaar: '123412341234', aadhaar_name: 'Anaya Rao', declaration: 'on' }, true, 'seed');
   await q("UPDATE candidates SET first_time_status=first_time_status WHERE id=$1", [a1]);
@@ -134,6 +133,7 @@ export async function seedDemo(FRESH = false) {
   await off.afterOffboardingTask(o5);
   await off.saveFnf(pay, o5, { pending_salary: 52000, leave_encashment: 18000, pending_reimbursements: 3200, notice_recovery: 15000, asset_recovery: 0, other_deductions: 0, salary_release_date: d(-3) });
 
+  await (await import('./scorecard')).addSampleReviews();
   await tick();
   await setSetting('seeded_at', new Date().toISOString());
   console.log('Seed complete. Demo logins (password: ' + (process.env.SEED_DEMO_PASSWORD || 'Vaaree@2026') + '):');

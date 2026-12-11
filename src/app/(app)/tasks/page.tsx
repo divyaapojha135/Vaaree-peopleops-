@@ -1,3 +1,5 @@
+import { SceneBanner } from '@/components/Scenes';
+import { OfficeScene } from '@/components/OfficeScene';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { q } from '@/lib/db';
@@ -25,6 +27,7 @@ export default async function Tasks({ searchParams: sp }: { searchParams: Record
   for (const t of rows) items.push({ t, can: await canUpdateTask(u, t) });
   return (
     <>
+      <SceneBanner><OfficeScene /></SceneBanner>
       <PageHeader title="Task Management" sub={u.role === 'hr_admin' ? 'All HR, IT, Payroll and Manager tasks across onboarding and offboarding' : `Tasks assigned to ${u.role === 'manager' ? 'you' : 'your team'}`} />
       <Flash sp={sp} />
       <form className="card mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6" method="get">

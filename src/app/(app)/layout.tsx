@@ -21,8 +21,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const NavList = (
     <nav className="space-y-0.5">
       {nav.map((n) => (
-        <Link key={n.href} href={n.href} className={cls('flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sage-100 hover:bg-sage-700', path.startsWith(n.href) && 'bg-sage-700 font-medium text-white')}>
-          <span className="w-4 text-center text-sage-300" aria-hidden>{n.icon}</span>{n.label}
+        <Link key={n.href} href={n.href} className={cls('flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sage-100 transition-all duration-150 hover:translate-x-1 hover:!bg-brand-400 hover:font-semibold hover:!text-[#181310] hover:shadow-md')}>
+          <span className="w-4 text-center opacity-70" aria-hidden>{n.icon}</span>{n.label}
         </Link>
       ))}
     </nav>

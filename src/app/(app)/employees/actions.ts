@@ -37,3 +37,23 @@ export async function pushSheetsAction(fd: FormData) {
     return `Pushed ${values.length - 1} employee(s) to Google Sheets`;
   });
 }
+
+export async function addReviewAction(fd: FormData) {
+  const id = Number(fd.get('id'));
+  await run(`/employees/${id}`, async () => {
+    const u = await guard('hr_admin');
+    const n = (k: string) => Math.max(1, Math.min(5, Number(fd.get(k)) || 3));
+    const period = str(fd, 'period'); if (!period) throw new Error('Please enter the review period, e.g. H1 2026');
+    await q('INSERT INTO employee_reviews(employee_id,period,reviewed_on,reviewer,performance,quality,teamwork,ownership,learning,attendance,strengths,improvements,recognition) VALUES($1,$2,CURRENT_DATE,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
+      [id, period, str(fd, 'reviewer') || u.name, n('performance'), n('quality'), n('teamwork'), n('ownership'), n('learning'), n('attendance'), str(fd, 'strengths') || null, str(fd, 'improvements') || null, str(fd, 'recognition') || null]);
+    await audit(u.email, 'add_review', 'employee', id);
+    return 'Review added';
+  });
+}
+export async function loadSampleReviewsAction() {
+  await run('/employees', async () => {
+    await guard('hr_admin');
+    const { addSampleReviews } = await import('@/lib/scorecard');
+    return `Loaded ${await addSampleReviews()} sample reviews for demo employees`;
+  });
+}

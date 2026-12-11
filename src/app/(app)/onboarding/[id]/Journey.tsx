@@ -26,11 +26,11 @@ function Tick({ it, back }: { it: Item; back: string }) {
   const box = (c: string, ch: string) => <span className={cls('flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold transition', c)} aria-hidden>{ch}</span>;
   if (it.na) return box('border-stone-200 bg-stone-100 text-stone-400', '–');
   if (!it.task || !it.can) return box(it.done ? 'border-emerald-500 bg-emerald-500 text-white' : it.late ? 'border-rose-400 bg-rose-50 text-rose-500' : 'border-stone-300 bg-white text-transparent', it.done ? '✓' : it.late ? '!' : '·');
-  const emailTask = ['d1_email', 'official_email_prep'].includes(it.task.task_key);
+  const emailTask = ['d1_email', 'official_email_prep', 'd1_buddy'].includes(it.task.task_key);
   return (
     <form action={taskAction} className="flex items-center gap-2">
       <input type="hidden" name="id" value={it.task.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="status" value={it.done ? 'Pending' : 'Completed'} />
-      {emailTask && !it.done && <input name="remarks" placeholder="Official email ID" aria-label="Official email ID" className="!w-44 !py-1 text-xs" />}
+      {emailTask && !it.done && <input name="remarks" placeholder={it.task.task_key === 'd1_buddy' ? "Buddy's name" : 'Official email ID'} aria-label="Details" className="!w-44 !py-1 text-xs" />}
       <button type="submit" title={it.done ? 'Click to mark as not done' : 'Click to tick as done'} aria-label={(it.done ? 'Untick ' : 'Tick ') + it.label}
         className={cls('flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold transition hover:scale-110', it.done ? 'border-emerald-500 bg-emerald-500 text-white' : it.late ? 'border-rose-400 bg-rose-50 text-transparent hover:border-emerald-500 hover:text-emerald-500' : 'border-stone-300 bg-white text-transparent hover:border-emerald-500 hover:text-emerald-500')}>✓</button>
     </form>
@@ -63,8 +63,7 @@ export async function Journey({ c, id, user }: { c: any; id: number; user: any; 
   const teamOrder = ['HR', 'IT', 'Payroll', 'Manager'];
   const phases: Phase[] = [
     { key: 'offer', no: 1, title: 'Offer', when: fmtDate(c.offer_released_at), items: [
-      { key: 'off1', label: 'Offer released', team: 'HR', done: true, auto: true, note: `${rel(c.offer_released_at)} · ${fmtDate(c.offer_released_at)}` },
-      { key: 'off2', label: 'Offer accepted', team: 'Candidate', done: !!c.accepted_at, auto: true, note: c.accepted_at ? `${rel(c.accepted_at)} · ${fmtDate(c.accepted_at)}` : 'Waiting for the candidate' },
+      { key: 'off1', label: 'Offer sent', team: 'HR', done: true, auto: true, note: `${rel(c.offer_released_at)} · ${fmtDate(c.offer_released_at)}` },
     ] },
     { key: 'pre', no: 2, title: 'Pre-joining', when: toGo > 0 ? `until ${fmtDate(doj)}` : 'before joining', items: [
       { key: 'pre1', label: 'Onboarding form and PF details submitted', team: 'Candidate', done: !!forms[0]?.submitted_at && !!pfs[0]?.submitted_at, auto: true, note: `Onboarding form ${forms[0]?.submitted_at ? 'submitted' : 'pending'} · PF form ${pfs[0]?.submitted_at ? 'submitted' : 'pending'}`, href: `/onboarding/${id}?tab=forms` },
@@ -85,14 +84,38 @@ export async function Journey({ c, id, user }: { c: any; id: number; user: any; 
   const pct = all.length ? Math.round((doneN / all.length) * 100) : 0;
   const stat = (p: Phase) => { const l = p.items.filter((i) => !i.na); const d = l.filter((i) => i.done).length; return { d, n: l.length, state: l.length === 0 ? 'wait' : d === l.length ? 'done' : d === 0 ? 'todo' : 'doing' }; };
   const back = `/onboarding/${id}`;
+  const tk = (k: string) => tasks.find((t: any) => t.task_key === k);
+  const st = (k: string, yes: string, no: string) => { const t = tk(k); return t?.status === 'Completed' ? { ok: true, v: yes } : t?.due_at && new Date(t.due_at) < new Date() ? { ok: false, late: true, v: 'Overdue' } : { ok: false, v: no }; };
+  const buddy = tk('d1_buddy');
+  const cards: { icon: string; label: string; ok: boolean; late?: boolean; v: string; sub?: string }[] = [
+    { icon: '🤝', label: 'Buddy', ok: !!c.buddy_name || (buddy?.status === 'Completed' && !!buddy?.remarks), v: c.buddy_name || (buddy?.remarks && buddy.status === 'Completed' ? buddy.remarks : 'Not assigned yet'), sub: c.buddy_name ? (c.buddy_email || c.buddy_phone || 'Assigned') : buddy?.status === 'Completed' ? 'Assigned' : undefined },
+    { icon: '✉️', label: 'Welcome mail', ok: !!welcome, v: welcome ? 'Sent' : 'In queue', sub: welcome ? `${rel(welcome.created_at)} at ${clock(welcome.created_at)}` : undefined },
+    { icon: '📝', label: 'HR details', ...st('d1_form', 'Received', 'In queue') },
+    { icon: '📧', label: 'Email ID', ...st('d1_email', 'Created', 'In queue'), sub: tk('d1_email')?.status === 'Completed' ? tk('d1_email')?.remarks : undefined },
+    { icon: '💻', label: 'Laptop', ...st('d1_laptop', 'Given', 'Not given yet') },
+    { icon: '🧑‍💼', label: 'PeopleHum', ...st('d1_peoplehum', 'Account made', 'Not made yet') },
+    { icon: '🪪', label: 'Access card', ...st('d1_card', 'Given', 'Not given yet') },
+  ];
+  const glance = (
+    <div className="mb-6">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">At a glance</div>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{cards.map((x) => (
+        <li key={x.label} style={{ animationDelay: `${cards.indexOf(x) * 70}ms` }} className={cls('pop rounded-xl border p-3', x.ok ? 'border-emerald-200 bg-emerald-50' : x.late ? 'border-rose-200 bg-rose-50' : 'border-stone-200 bg-stone-50')}>
+          <div className="flex items-center justify-between text-xs text-stone-500"><span>{x.icon} {x.label}</span><span className={cls('text-base font-bold', x.ok ? 'text-emerald-600' : x.late ? 'text-rose-500' : 'text-stone-300')}>{x.ok ? '✓' : x.late ? '!' : '○'}</span></div>
+          <div className={cls('mt-1 text-sm font-semibold', x.ok ? 'text-emerald-900' : x.late ? 'text-rose-800' : 'text-stone-600')}>{x.v}</div>
+          {x.sub && <div className="text-[11px] text-stone-500">{x.sub}</div>}
+        </li>))}
+      </ul>
+    </div>
+  );
   const heading = c.stage === 'Completed' ? 'Onboarding complete' : toGo === 0 ? 'Joining today' : toGo === -1 ? 'Joined yesterday' : toGo < 0 ? `Joined ${-toGo} days ago` : toGo === 1 ? 'Joining tomorrow' : `Joining in ${toGo} days`;
 
   return (
     <div className="mb-5 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-      <div className="bg-gradient-to-r from-[#3b4a35] to-[#5d7352] px-5 py-4 text-white">
+      <div className="aurora hero-bg bg-gradient-to-r from-[#4d0c18] to-[#6b1020] px-5 py-4 text-white"><span aria-hidden className="blob blob1" /><span aria-hidden className="blob blob2" />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div><div className="text-xs uppercase tracking-widest text-[#e3ddc0]">Onboarding checklist</div><div className="text-xl font-semibold">{c.name} · {heading}</div></div>
-          <div className="w-52"><div className="mb-1 flex justify-between text-xs"><span>{doneN} of {all.length} ticked</span><b>{pct}%</b></div><div className="h-2 rounded-full bg-white/25"><div className="h-full rounded-full bg-[#ffe3a8] transition-all" style={{ width: Math.max(3, pct) + '%' }} /></div></div>
+          <div className="w-52"><div className="mb-1 flex justify-between text-xs"><span>{doneN} of {all.length} ticked</span><b>{pct}%</b></div><div className="h-2 rounded-full bg-white/25"><div className="grow shimmer h-full rounded-full bg-[#ffe3a8] transition-all" style={{ width: Math.max(3, pct) + '%' }} /></div></div>
         </div>
         <ol className="mt-4 flex items-center gap-1 text-[11px] sm:text-xs" aria-label="Flow">
           {phases.map((p, i) => { const s = stat(p); return (
@@ -103,6 +126,7 @@ export async function Journey({ c, id, user }: { c: any; id: number; user: any; 
       </div>
 
       <div className="p-5">
+        {glance}
         <ol className="relative space-y-6">
           {phases.map((p, pi) => {
             const s = stat(p);

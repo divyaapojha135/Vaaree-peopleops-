@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SceneBanner, OffboardingScene } from '@/components/Scenes';
 import { requireUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { PageHeader, Flash, Card, Table, Badge, Field, Grid } from '@/components/ui';
@@ -27,6 +28,7 @@ export default async function Offboarding({ searchParams: sp }: { searchParams: 
   const isHR = u.role === 'hr_admin';
   return (
     <>
+      <SceneBanner><OffboardingScene /></SceneBanner>
       <PageHeader title="Offboarding" sub="Resignation → manager approval → HR acceptance → clearance → deactivation → FNF">{isHR && <a href="#new" className="btn">+ Record resignation</a>}</PageHeader>
       <Flash sp={sp} />
       <form className="card mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6" method="get">

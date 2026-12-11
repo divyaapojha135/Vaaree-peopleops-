@@ -23,8 +23,9 @@ export default async function Detail({ params, searchParams: sp }: { params: { i
   const sensitive = ['hr_admin', 'payroll'].includes(u.role);
   const isHR = u.role === 'hr_admin';
   const tab = sp.tab || 'overview';
-  const tabs: [string, string][] = [['overview', 'Overview'], ...(sensitive ? [['documents', 'Documents'] as [string, string], ['forms', 'Forms & PF'] as [string, string]] : []), ['checklist', 'Checklists'], ...(isHR ? [['emails', 'Emails'] as [string, string]] : [])];
+  const tabs: [string, string][] = sensitive ? [['overview', 'Onboarding checklist'], ['documents', 'Documents']] : [['overview', 'Overview'], ['checklist', 'Checklists']];
   const prog = c.accepted_at && sensitive ? await progress(id) : null;
+  const links = isHR && c.accepted_at ? [await candLink('onboard', c), await candLink('joining', c)] : null;
   const open = ['Offer Released', 'Acceptance Pending', 'Acceptance Overdue'].includes(c.status);
   return (
     <>
@@ -33,6 +34,33 @@ export default async function Detail({ params, searchParams: sp }: { params: { i
         <Link href="/onboarding" className="btn-ghost">← All candidates</Link>
       </PageHeader>
       <Flash sp={sp} />
+      {isHR && c.accepted_at && (
+        <form action={A.setJoiningDateAction} className="mb-3 flex flex-wrap items-end gap-2 text-sm"><input type="hidden" name="id" value={id} />
+          <label className="text-xs text-stone-500">Joining date<input type="date" name="date_of_joining" defaultValue={String(c.date_of_joining).slice(0, 10)} className="!w-auto !py-1" /></label>
+          <button className="btn-ghost btn-sm">Save date</button>
+          <button className="btn-ghost btn-sm" name="today" value="1" formNoValidate>Make joining today</button>
+        </form>
+      )}
+      {links && (
+        (() => { const [pre, day1] = links; return (
+          <details className="mb-3 rounded-xl border border-stone-200 bg-white p-3 text-sm">
+            <summary className="cursor-pointer font-medium">👁 What {c.name.split(' ')[0]} sees (candidate view)</summary>
+            <div className="mt-3 space-y-3">
+              <p className="text-xs text-stone-500">{c.name.split(' ')[0]} gets these private links by email at {c.personal_email}. No login is needed: the link itself is the key. Emails are in test mode right now, so nothing has actually been sent.</p>
+              {([['Pre-joining portal: privacy consent, onboarding form, PF details, document uploads', pre], ['Day 1 form: HR details on the joining day', day1]] as [string, string][]).map(([l, u2]) => (
+                <div key={u2}><div className="text-xs font-semibold text-stone-600">{l}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2"><a className="btn btn-sm" href={u2.replace(/^https?:\/\/[^/]+/, '')} target="_blank" rel="noreferrer">Open candidate's view ↗</a><input readOnly value={u2} className="!w-72 !py-1 text-xs" aria-label="Link" /></div></div>
+              ))}
+            </div>
+          </details>
+        ); })()
+      )}
+      {isHR && !c.accepted_at && (
+        <form action={A.markAcceptedAction} className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm"><input type="hidden" name="id" value={id} />
+          <span>Offer status is <b>{c.status}</b>. Was it accepted outside the portal?</span>
+          <button className="btn btn-sm">Mark offer as accepted</button>
+        </form>
+      )}
       <Tabs base={`/onboarding/${id}`} tabs={tabs} active={tab} />
 
       {tab === 'overview' && c.accepted_at && <Journey c={c} id={id} user={u} sensitive={sensitive} />}
@@ -41,7 +69,7 @@ export default async function Detail({ params, searchParams: sp }: { params: { i
           <Card title="Offer & joining" className="lg:col-span-2">
             <dl className="grid gap-4 sm:grid-cols-3">
               <Kv k="Reporting manager" v={c.reporting_manager} /><Kv k="Employment type" v={c.employment_type} /><Kv k="Date of joining" v={fmtDate(c.date_of_joining)} />
-              <Kv k="Offer released" v={fmtDT(c.offer_released_at)} /><Kv k="Acceptance deadline" v={fmtDT(c.offer_deadline)} /><Kv k="Accepted at" v={fmtDT(c.accepted_at)} />
+              <Kv k="Offer sent" v={fmtDT(c.offer_released_at)} /><Kv k="Acceptance deadline" v={fmtDT(c.offer_deadline)} /><Kv k="Accepted at" v={fmtDT(c.accepted_at)} />
               <Kv k="Reporting time" v={c.reporting_time} /><Kv k="Office" v={c.office_location} /><Kv k="Laptop requirements" v={c.laptop_req} />
               <Kv k="Additional assets" v={c.additional_assets} />
               {sensitive && <><Kv k="Personal email" v={c.personal_email} /><Kv k="Contact" v={c.phone} /></>}
@@ -68,6 +96,18 @@ export default async function Detail({ params, searchParams: sp }: { params: { i
                   <form action={A.withdrawAction}><input type="hidden" name="id" value={id} /><button className="btn-danger w-full">Withdraw offer</button></form>
                 )}
               </div>
+            </Card>
+          )}
+          {isHR && c.stage !== 'Closed' && (
+            <Card title="Buddy (shown to the candidate)" className="lg:col-span-3">
+              <form action={A.setBuddyAction} className="space-y-3"><input type="hidden" name="id" value={id} />
+                <Grid cols={3}>
+                  <Field label="Buddy name" name="buddy_name" defaultValue={c.buddy_name} />
+                  <Field label="Buddy contact number" name="buddy_phone" defaultValue={c.buddy_phone} />
+                  <Field label="Buddy official email (e.g. abc@vaaree.com)" name="buddy_email" type="email" defaultValue={c.buddy_email} />
+                </Grid>
+                <button className="btn">Save buddy details</button>
+              </form>
             </Card>
           )}
           {isHR && c.stage !== 'Closed' && (
